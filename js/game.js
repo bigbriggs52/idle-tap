@@ -549,6 +549,7 @@ window.SVT = window.SVT || {};
       dt -= c.left; c.left = 0;
       const pay = (c.carry || 0) * SVT.cashMult(lab, t, true); // v0.30: Unicorn +25%, Overclocker x3 on deliveries
       earned += pay; lab.cash += pay; lab.lifetime += pay; c.carry = 0;
+      c.trips = (c.trips || 0) + 1; // v0.55: the warehouse scene plays one shipment per delivery
     }
     return earned;
   }
@@ -640,16 +641,18 @@ window.SVT = window.SVT || {};
   SVT.stepTo = (lv, step) => step - (lv % step);
   // "next" buys up to the next unlock: unlocks come every 5 levels (and the big milestones 10, 25, 50... are on them).
   SVT.buyAmount = (lv) => (S.buy === "max" ? Infinity : S.buy === "next" ? SVT.stepTo(lv || 0, 5) : S.buy === 1 ? 1 : SVT.stepTo(lv || 0, S.buy));
-  // v0.36.1 (user ask): when the cash reaches a bigger milestone, Next jumps straight there instead of the next
-  // unlock: the level cap first, then the next multiple of 100, then of 50, otherwise the next unlock (every 5).
+  // v0.36.1: Next jumped to the cap, else the next multiple of 100 or 50, else the next unlock.
+  // v0.55 (user: "Next should auto do the highest multiple of 5 for upgrades, then do max"): Next buys up to the
+  // highest multiple of 5 the cash reaches, and the level cap once everything left is affordable. When even the next
+  // multiple of 5 is out of reach it shows that one (what to save for).
   SVT.nextAmount = (lab, kind, n, L) => {
     const max = SVT.maxLevel(lab, kind), room = max - L;
     if (room <= 0) return 0;
     const can = B.bulk(kind, n, L, Infinity, lab.cash, SVT.discount(lab, kind, n), SVT.costScale(lab, kind, n), max, SVT.growthOf(lab, kind));
     const afford = lab.cash >= can.cost ? can.count : 0;
     if (afford >= room) return room;
-    for (const step of [100, 50]) { const k = SVT.stepTo(L, step); if (k <= afford) return k; }
-    return SVT.stepTo(L, 5);
+    const k = Math.floor((L + afford) / 5) * 5 - L;
+    return k > 0 ? k : Math.min(room, SVT.stepTo(L, 5));
   };
   SVT.quote = (lab, kind, n) => {
     const L = SVT.levelOf(lab, kind, n);

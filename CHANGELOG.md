@@ -2,6 +2,15 @@
 
 Every update gets a version number. The game shows its version in Settings and at the bottom of each screen.
 
+## v0.55.0 (2026-11-30)
+- **Next buys more.** Next now buys up to the highest multiple of 5 you can afford, and Max once you can afford every level left. With less than that it still goes to the next multiple of 5.
+- **Clearer triangles on Level buttons.** 1 triangle: you can buy 1 to 4 levels. 2: you can reach the next multiple of 5. 3: you can reach the next multiple of 10. 3 gold, glowing: you can buy every level up to max.
+- **No more emojis.** Every emoji in the game is now drawn as the game's own art (298 glyphs in js/glyphs.js): the most used ones are drawn for this game, and the rest are coloured game-style vector icons. tools/build-glyphs.mjs rebuilds them from tools/glyph-map.mjs.
+- **Lift and warehouse cart show what they're doing.** The lift car rides with the lift and shows a box only while it carries a load, and unloads into the dock at the top, where a pile of 0 to 4 boxes shows what's waiting. The warehouse truck drives off only when a delivery is made.
+- **Your cash in every panel.** The Level panel, Managers and every other panel show your live cash next to the close button.
+- **Calmer Level panel.** It shows the manager, next unlock and the two stats that matter (Output and Team for floors, Moves or Ships and Load per trip for the hubs). Everything else is under "More stats". Stat icons are gone, and the panel only takes the height it needs.
+- Fixed a "Game error (screen)" toast that could flash after a funding round. The smoke test now fails on any such toast and on any emoji drawn as text.
+
 ## v0.54.2 (2026-11-28)
 - New cheat code: type "grand" in ⚙ Settings for +100,000 Hero coins. Like "money" (+5,000), it works any number of times.
 - Headhunter Slots can spin several at once: pick ×1, ×10, ×50 or Max (as many as your coins allow, up to 100 a press) under "Spins per press". Each spin is a normal spin with the same odds, pity, Hold and Jackpot. The results screen shows a count for each rarity and the best 30 cards; the rest are on the Team tab.
