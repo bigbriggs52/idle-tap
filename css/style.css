@@ -702,11 +702,12 @@ body:has(#sheet) .toast:not(:last-child) { display: none; }
 
 /* v0.10.3: panels you swipe through (Level, slot managers) have one fixed height, so the buy toggle, Level Up and Hire
    buttons stay in exactly the same spot on every floor, the lift and the warehouse. The body scrolls inside. */
-.sheet:has(> .side-arrow) { height: min(86vh, 760px); }
+.sheet:has(> .side-arrow) { height: auto; } /* v0.55: the cleaner Level panel sizes to its content */
 
 /* v0.11: upgrade badge shows ▲ / ▲▲ / ▲▲▲ for 1 / 10 / 50 affordable levels */
 .lvl-btn .can { width: auto; min-width: 20px; padding: 0 4px; border-radius: 10px; letter-spacing: -1px; }
-.lvl-btn[data-tri="3"] .can { background: linear-gradient(#ffd23f, #e9a800); color: #5a3b00; }
+.lvl-btn[data-tri="4"] .can { background: linear-gradient(#ffd23f, #e9a800); color: #5a3b00; box-shadow: 0 0 0 2px #ffe680, 0 0 10px #ffd23f; animation: tri-glow 1.4s ease-in-out infinite; }
+@keyframes tri-glow { 50% { box-shadow: 0 0 0 2px #fff3b0, 0 0 16px #ffd23f; } }
 
 /* v0.11.1: a road under the towers; the warehouse cart carries the money from the lift to the warehouse and back */
 .surface-scene { height: 266px; }
@@ -1769,3 +1770,37 @@ details.fold.vault-lab-select > summary { color: #8e44ad; }
 .floor .conveyor { animation: none; }
 .seat.r-legendary { animation: none; box-shadow: 0 0 0 2px #ffffff88, 0 0 10px #ffd24a; }
 .seat.r-super { animation: none; box-shadow: 0 0 12px #4fb3ff, 0 0 3px #fff; }
+
+/* v0.55: live cash in every panel header; the Level panel shows two key stats and folds the rest */
+.sheet-cash { flex: none; padding: 4px 10px; border-radius: 999px; background: #0f3a66; color: #ffe27a; font: 1rem var(--f-display); border: 2px solid #ffffff55; white-space: nowrap; }
+.stat-row, .node-sheet .stat-row { grid-template-columns: minmax(72px, 1fr) minmax(0, auto); }
+.node-more > summary { font-size: .95rem; color: var(--ink); opacity: .8; }
+.node-sheet .stat-list.live .stat-pill { background: #6b8aa6; }
+
+/* v0.55: the lift tower and warehouse windows follow the real lift and cart (see surface() in ui.js) */
+.lift-tower .lift-car { animation: none !important; }
+.lift-tower .lbox.ride { animation: none !important; opacity: 0; transition: opacity .15s; }
+.lift-tower .lbox.ride.on { opacity: 1; }
+.lift-tower .lbox.out { animation: none !important; opacity: 0; }
+.lift-tower .window.unloading .lbox.out { left: auto; right: calc(50% + 10px); top: auto; bottom: 7px; animation: box-out-once 1s ease-in forwards !important; animation-play-state: running !important; }
+@keyframes box-out-once { 0% { transform: translateX(14px); opacity: 1; } 100% { transform: translateX(0); opacity: 0; } }
+.dock .pile { position: absolute; left: 4px; bottom: 6px; width: 28px; height: 22px; }
+.dock .pile .lbox { opacity: 0; transition: opacity .2s; left: calc(var(--i) * 7px); bottom: 0; }
+.dock .pile .lbox:nth-child(4) { left: 3px; bottom: 9px; }
+.dock .pile[data-n="1"] .lbox:nth-child(-n+1), .dock .pile[data-n="2"] .lbox:nth-child(-n+2), .dock .pile[data-n="3"] .lbox:nth-child(-n+3), .dock .pile[data-n="4"] .lbox { opacity: 1; }
+.wh-tower .belt { animation: none !important; }
+.wh-tower .wbox { animation: none !important; opacity: 0; }
+.wh-tower .truck { animation: none !important; left: 52%; }
+.wh-tower .cargo { animation: none !important; height: 0; }
+.wh-tower .window.ship .belt { animation: belt .5s linear 4 !important; animation-play-state: running !important; }
+.wh-tower .window.ship .wbox { animation: wbox-once 1s linear both !important; animation-delay: var(--d) !important; animation-play-state: running !important; }
+.wh-tower .window.ship .truck { animation: haul-once 2.6s ease-in-out both !important; animation-play-state: running !important; }
+.wh-tower .window.ship .cargo { animation: cargo-once 2.6s linear both !important; animation-play-state: running !important; }
+@keyframes wbox-once { 0% { left: 12px; opacity: 0; } 10%, 85% { opacity: 1; } 100% { left: 52%; opacity: 0; } }
+@keyframes haul-once { 0%, 45% { left: 52%; } 75% { left: 110%; } 76% { left: 110%; } 100% { left: 52%; } }
+@keyframes cargo-once { 0% { height: 0; } 40%, 74% { height: 14px; } 75%, 100% { height: 0; } }
+
+/* v0.55.0: the game's own glyphs replace emojis (js/glyphs.js). The emoji stays in a hidden g-t for textContent. */
+g-l { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; line-height: 1; position: relative; flex: none; }
+g-l > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+g-t { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; font-size: 1px; pointer-events: none; }

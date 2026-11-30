@@ -20,6 +20,65 @@ window.SVT = window.SVT || {};
     kids.flat().forEach((c) => { if (c != null) e.append(c.nodeType ? c : document.createTextNode(c)); });
     return e;
   }
+  // v0.55.0 (user: "Get rid of all emojis and draw your own art for everything"): every emoji the game writes is
+  // swapped, as it reaches the page, for the game's own SVG glyph from js/glyphs.js. The emoji stays in a hidden
+  // <g-t> next to the picture, so textContent (and every setText comparison) is unchanged and nothing re-renders.
+  const GL = SVT.GLYPHS || {};
+  const EMO = /\p{Extended_Pictographic}(?:️|‍\p{Extended_Pictographic}️?)*️?/gu;
+  const glCache = {};
+  const glyphEl = (em) => {
+    const key = em.replace(/️/g, ""), g = GL[key];
+    if (!g) return null;
+    let t = glCache[key];
+    if (!t) {
+      t = glCache[key] = document.createElement("g-l");
+      t.innerHTML = '<svg viewBox="' + g[0] + '" aria-hidden="true" focusable="false">' + g[1] + "</svg>";
+    }
+    const e = t.cloneNode(true), s = document.createElement("g-t");
+    s.textContent = em; e.append(s);
+    return e;
+  };
+  const SKIP = { G_L: 1, "G-L": 1, SCRIPT: 1, STYLE: 1, TEXTAREA: 1, INPUT: 1, svg: 1, SVG: 1, TITLE: 1 };
+  const skipNode = (n) => { for (let p = n.parentNode; p && p !== document.body; p = p.parentNode) if (SKIP[p.nodeName]) return true; return false; };
+  function glyphText(n) {
+    const s = n.nodeValue;
+    if (!s || !EMO.test(s)) return;
+    EMO.lastIndex = 0;
+    if (skipNode(n)) return;
+    const frag = document.createDocumentFragment();
+    let at = 0, m, hit = false;
+    while ((m = EMO.exec(s))) {
+      const e = glyphEl(m[0]);
+      if (!e) continue;
+      hit = true;
+      if (m.index > at) frag.append(s.slice(at, m.index));
+      frag.append(e);
+      at = m.index + m[0].length;
+    }
+    EMO.lastIndex = 0;
+    if (!hit) return;
+    if (at < s.length) frag.append(s.slice(at));
+    n.parentNode.replaceChild(frag, n);
+  }
+  function glyphTree(root) {
+    if (root.nodeType === 3) return glyphText(root);
+    if (root.nodeType !== 1 || SKIP[root.nodeName]) return;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [];
+    for (let n = w.nextNode(); n; n = w.nextNode()) if (EMO.test(n.nodeValue)) { EMO.lastIndex = 0; list.push(n); } else EMO.lastIndex = 0;
+    list.forEach(glyphText);
+  }
+  SVT.glyphTree = glyphTree;
+  if (typeof MutationObserver === "function") {
+    new MutationObserver((muts) => {
+      for (const m of muts) {
+        if (m.type === "characterData") { if (m.target.parentNode) glyphText(m.target); }
+        else for (const n of m.addedNodes) if (n.isConnected) glyphTree(n);
+      }
+    }).observe(document.documentElement, { childList: true, characterData: true, subtree: true });
+    if (document.body) glyphTree(document.body);
+    else document.addEventListener("DOMContentLoaded", () => glyphTree(document.body));
+  }
+
   // bind(el, fn): fn(el) runs every UI frame; keep it cheap.
   const bind = (e, fn) => { binds.push({ e, fn }); return e; };
   // onFrame(el, fn): fn(el) runs every animation frame, for things that move (lift car, cart, progress bars).
@@ -109,6 +168,9 @@ window.SVT = window.SVT || {};
         opts.icon ? h("span", { class: "sheet-icon", "aria-hidden": "true", text: opts.icon }) : null,
         h("div", { class: "sheet-title" }, h("h2", null, title), nav && nav.pos ? h("span", { class: "muted small", text: nav.pos }) : null),
         opts.tools || null,
+        // v0.55 (user: "When upgrading or buying managers, I can't see how much money I have"): every panel shows
+        // the lab's cash, live, next to the close button.
+        opts.noCash ? null : bind(h("span", { class: "sheet-cash", "aria-label": "Cash" }), (e) => { const L = lab(); setText(e, "$" + fmt(L ? L.cash : 0)); }),
         opts.sticky ? null : h("button", { class: "x-btn", "aria-label": "Close", onclick: closeSheet, text: "✕" })),
       body,
       opts.foot || null,
@@ -437,12 +499,8 @@ window.SVT = window.SVT || {};
     rows.push(["Lab income", () => { const r = SVT.rates(lab()); return "$" + fmt(r.income) + "/s · limited by " + { build: "floors", freight: "lift", commercial: "warehouse" }[r.limit]; }]);
     return rows;
   }
-  const STAT_ICON = { "Output": "⚙️", "Per cycle": "🔁", "Team": "👷", "Value per product": "💲", "Tech unlock bonus": "🔬", "Moves": "🛗", "Load per trip": "📦",
-    "Lift speed": "⏩", "Loading speed": "⬇️", "Round trip": "⏱️", "Ships": "🚚", "Waiting for the lift": "📦", "Share of lab output": "📊", "Waiting on floors": "📦",
-    "Waiting to ship": "🏬", "Manager bonus": "👔", "Prestige bonus": "💰", "Lab income": "💵" };
   function statRow(label, ...val) {
-    return h("li", { class: "stat-row" }, h("span", { class: "stat-ic", "aria-hidden": "true", text: STAT_ICON[label] || "•" }),
-      h("span", { class: "stat-label", text: label }), h("span", { class: "stat-pill" }, val));
+    return h("li", { class: "stat-row" }, h("span", { class: "stat-label", text: label }), h("span", { class: "stat-pill" }, val));
   }
   const nodeName = (kind, n) => (kind === "floor" ? "Floor " + n : kind === "freight" ? "Lift" : "Warehouse");
   function buySeg() {
@@ -473,6 +531,7 @@ window.SVT = window.SVT || {};
 
   // The Level panel (Idle Miner's upgrade panel): manager card and unlock arrow on top, stat rows with value pills,
   // buy amount and Level Up pinned at the bottom. ‹ ›, swipes and arrow keys move through the lift, warehouse and floors.
+  let moreOpen = false; // the Level panel's "More stats" fold keeps its open state while you play
   function openNode(kind, n, dir) {
     // Opening the Level panel fresh always starts on Next (up to the next unlock); swiping between nodes keeps the choice.
     if (!dir) SVT.state().buy = "next";
@@ -505,12 +564,16 @@ window.SVT = window.SVT || {};
       return statRow(label, now, up);
     });
     const live = nodeLive(kind, n).map(([label, f]) => statRow(label, bind(h("b"), (e) => setText(e, f()))));
+    // v0.55 (user: "Clean up the UI when upgrading, it's overwhelming"): two key stats up front, the rest in a fold.
+    const KEY = { floor: ["Output", "Team"], freight: ["Moves", "Load per trip"], commercial: ["Ships", "Load per trip"] }[kind];
+    const labels = nodeStats(kind, n).map(([l]) => l), keyRows = stats.filter((_, i) => KEY.includes(labels[i])), moreRows = stats.filter((_, i) => !KEY.includes(labels[i]));
     const sub = kind === "floor" ? productName(n) + " · " + tierName(n) : kind === "freight" ? "Freight Hub: brings products up from the floors" : "Commercial Hub: sells what the lift brings up";
     sheet(title, h("div", { class: "sheet-body node-sheet" },
       h("div", { class: "node-top" }, card, h("div", { class: "prog" }, h("span", { class: "prog-bar" }, h("span", { class: "prog-arrow", "aria-hidden": "true" }), fill), prog, h("span", { class: "muted small", text: sub }))),
-      h("ul", { class: "stat-list" }, stats),
-      h("ul", { class: "stat-list live" }, live)),
-      { label: nodeName(kind, n) + " level", icon: kind === "floor" ? "🏭" : kind === "freight" ? "🛗" : "🏬",
+      h("ul", { class: "stat-list" }, keyRows),
+      h("details", { class: "fold node-more", open: moreOpen ? "" : null, ontoggle: (e) => { moreOpen = e.currentTarget.open; } },
+        h("summary", { text: "More stats" }), h("ul", { class: "stat-list" }, moreRows), h("ul", { class: "stat-list live" }, live))),
+      { label: nodeName(kind, n) + " level",
         nav: { prev: () => stepNode(-1), next: () => stepNode(1), pos: pos + " of " + list.length, dir },
         foot: h("div", { class: "panel-foot" }, buySeg(), levelUpBtn(kind, n)) });
     detail = { kind, n };
@@ -584,13 +647,13 @@ window.SVT = window.SVT || {};
     bind(box, () => {
       const L = lab();
       // Progress of the one cycle (or trip) that is running; "Auto" when a manager keeps them coming.
-      const auto = !!SVT.mgrOf(L, kind, n), left = SVT.nodeOf(L, kind, n).left || 0, T = SVT.cycleTime(kind);
+      const auto = !!SVT.mgrOf(L, kind, n), left = (SVT.nodeOf(L, kind, n) || {}).left || 0, T = SVT.cycleTime(kind);
       toggle(box, "auto", auto);
       box.hidden = !auto && !(left > 0);
       setText(label, auto ? "Auto" : Math.ceil(left / SVT.speedMult(L, kind, n)) + "s");
     });
     onFrame(fill, () => {
-      const L = lab(), left = SVT.nodeOf(L, kind, n).left || 0, T = SVT.cycleTime(kind);
+      const L = lab(), left = (SVT.nodeOf(L, kind, n) || {}).left || 0, T = SVT.cycleTime(kind);
       const v = "scaleX(" + (left > 0 ? 1 - left / T : SVT.mgrOf(L, kind, n) ? 0 : 1).toFixed(3) + ")";
       if (fill.style.transform !== v) fill.style.transform = v;
     });
@@ -703,12 +766,13 @@ window.SVT = window.SVT || {};
       toggle(el, "deal", d > 0);
       if (d > 0) setText(deal, "−" + Math.round(d * 100) + "%");
       popText(num, max ? "MAX" : String(lv));
-      // ▲ affords 1 level, ▲▲ affords up to the next ×10 level, ▲▲▲ up to the next multiple of 50 (where Max lands).
+      // v0.55 (user): ▲ affords 1-4 levels, ▲▲ reaches the next multiple of 5, ▲▲▲ the next multiple of 10, and
+      // ▲▲▲ lit up (tri 4) affords every level left to the max.
       const m = max ? null : B.bulk(kind, n, lv, Infinity, L.cash, SVT.discount(L, kind, n), SVT.costScale(L, kind, n), SVT.maxLevel(L, kind), SVT.growthOf(L, kind));
       const can = m && L.cash >= m.cost ? m.count : 0, room = SVT.maxLevel(lab(), kind) - lv;
-      const tri = max || room <= 0 || can < 1 ? 0 : can >= Math.min(room, SVT.stepTo(lv, 50)) ? 3 : can >= Math.min(room, SVT.stepTo(lv, 10)) ? 2 : 1;
+      const tri = max || room <= 0 || can < 1 ? 0 : can >= room ? 4 : can >= SVT.stepTo(lv, 10) ? 3 : can >= SVT.stepTo(lv, 5) ? 2 : 1;
       toggle(el, "afford", tri > 0);
-      setText(badge, "▲".repeat(tri || 1));
+      setText(badge, "▲".repeat(Math.min(3, tri || 1)));
       el.dataset.tri = tri;
       el.setAttribute("aria-label", "Level " + lv + ": stats and upgrades");
     });
@@ -745,14 +809,32 @@ window.SVT = window.SVT || {};
 
   // ---------- surface: lift tower (left) and warehouse (right) ----------
   function surface() {
+    // v0.55 (user: "Make the warehouse cart and lift more realistic to what it's actually doing"): the tower window
+    // shows the real lift. The car sits at the top while idle or unloading, drops out of view as it heads down,
+    // carries a box only when it has money on board, and its unload pushes the box onto the pile; the pile on the
+    // dock is what is really waiting for the warehouse cart (up to 4 boxes).
+    const rideBox = h("span", { class: "lbox ride" }), topCar = h("div", { class: "lift-car" }, rideBox);
+    const pile = h("div", { class: "pile" }, [0, 1, 2, 3].map((i) => h("span", { class: "lbox", style: "--i:" + i })));
+    onFrame(topCar, () => {
+      const L = lab().lift || { y: 0, load: 0, phase: "idle" };
+      const v = "translate3d(0," + (Math.min(1.2, L.y) * 60 - 42).toFixed(1) + "px,0)";
+      if (topCar.style.transform !== v) topCar.style.transform = v;
+    });
+    bind(topCar, () => {
+      const L = lab(), lf = L.lift || { load: 0, phase: "idle" };
+      toggle(rideBox, "on", lf.load > 0);
+      toggle(topCar.closest(".window") || topCar, "unloading", lf.phase === "unload");
+      const per = SVT.shipLoad(L) || 1, n = L.lobby > 0 ? Math.min(4, Math.max(1, Math.ceil(L.lobby / per))) : 0;
+      if (pile.dataset.n !== String(n)) pile.dataset.n = n;
+    });
     const lift = (h("div", { class: "tower lift-tower lift-scene", onclick: () => SVT.tap("freight", 0) },
       h("div", { class: "roof" }),
       // What the lift has brought up and stored at the top of the shaft, waiting for the warehouse.
       coinTag("over", "Stored at the top of the shaft", () => lab().lobby),
       bottleneckPill("freight"),
       h("div", { class: "window" },
-        h("div", { class: "dock", "aria-hidden": "true" }), h("div", { class: "lbox in", "aria-hidden": "true" }), h("div", { class: "lbox out", "aria-hidden": "true" }),
-        h("div", { class: "lift-shaft", "aria-hidden": "true" }, h("div", { class: "lift-car" }, h("span", { class: "lbox ride" })))),
+        h("div", { class: "dock", "aria-hidden": "true" }, pile), h("div", { class: "lbox out", "aria-hidden": "true" }),
+        h("div", { class: "lift-shaft", "aria-hidden": "true" }, topCar)),
       h("div", { class: "tower-foot" }, h("div", { class: "door" }, seat("freight", 0), boostBtn("freight", 0)), levelBtn("freight", 0)),
       bind(h("div", { class: "tap-hint", text: "Tap" }), (e) => { e.hidden = SVT.running(lab(), "freight", 0) || (lab().lift && lab().lift.phase !== "idle"); })));
     bind(lift, (e) => toggle(e, "run", SVT.running(lab(), "freight", 0) || (lab().lift && lab().lift.phase !== "idle")));
@@ -760,10 +842,16 @@ window.SVT = window.SVT || {};
     const wh = runBind(h("div", { class: "tower wh-tower hub-scene", onclick: () => SVT.tap("commercial", 0) },
       h("div", { class: "roof" }),
       bottleneckPill("commercial"),
-      h("div", { class: "window shelves" },
+      // v0.55: the warehouse ships for real: each delivery the cart brings in runs the boxes down the belt into the
+      // truck, which drives off with them and backs in empty for the next one.
+      bind(h("div", { class: "window shelves" },
         h("div", { class: "store", "aria-hidden": "true" }), h("div", { class: "belt", "aria-hidden": "true" }),
-        [0, 1, 2].map((i) => h("div", { class: "wbox", style: "--d:" + (-i * 0.6) + "s", "aria-hidden": "true" })),
-        h("div", { class: "truck t1", "aria-hidden": "true" }, h("span", { class: "cargo" }))),
+        [0, 1, 2].map((i) => h("div", { class: "wbox", style: "--d:" + (i * 0.25) + "s", "aria-hidden": "true" })),
+        h("div", { class: "truck t1", "aria-hidden": "true" }, h("span", { class: "cargo" }))), (e) => {
+        const trips = lab().commercial.trips || 0;
+        if (e._trips === undefined) { e._trips = trips; return; }
+        if (trips !== e._trips) { e._trips = trips; e.classList.remove("ship"); void e.offsetWidth; e.classList.add("ship"); }
+      }),
       workTimer("commercial", 0, "Shipping"),
       // v0.36.1: boosts pay out here, so the warehouse wears the current multiplier
       bind(h("div", { class: "cap-tag wh-boost", title: "Boosts multiply every delivery" }), (e) => { const m = SVT.boostMult(lab(), SVT.now()); e.hidden = !(m > 1); if (m > 1) setText(e, "⚡ ×" + (Math.round(m * 100) / 100)); }),
@@ -1384,7 +1472,12 @@ window.SVT = window.SVT || {};
   function setView(v) { view = v; render(); window.scrollTo(0, 0); }
   SVT.setView = setView;
 
+  // v0.55.0: the screen was drawn for this lab and floor count. A funding round or lab switch that shrinks the floors
+  // redraws before any per-frame update can read a floor that is gone (it showed a "Game error (screen)" toast).
+  let drawnLab = null, drawnFloors = 0;
+  const stale = () => { const L = lab(); return !!L && (L !== drawnLab || L.floors.length < drawnFloors); };
   function render() {
+    const DL = lab(); drawnLab = DL; drawnFloors = DL ? DL.floors.length : 0;
     binds = binds.filter((b) => b.e.isConnected && b.e.closest("#sheet")); // an open sheet keeps its live numbers
     frames = [];
     const root = app();
@@ -1613,6 +1706,7 @@ window.SVT = window.SVT || {};
       if (cover ? !cover.isConnected : ++coverAt % 15 === 0) cover = document.querySelector("#rush, #bugs"); // looked up 4x a second, not every frame
       if (!cover) {
         try {
+          if (view === "lab" && stale()) render();
           for (let i = 0; i < frames.length; i++) { const f = frames[i]; if (!f.off && f.e.isConnected) f.fn(f.e); }
           if (dirty || t - lastUi > 150) { dirty = false; update(); lastUi = t; }
         } catch (e) { SVT.reportError(e, "screen"); }

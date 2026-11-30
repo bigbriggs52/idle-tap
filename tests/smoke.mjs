@@ -6,7 +6,8 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 });
 const errors = [];
 page.on("pageerror", (e) => errors.push(e.message));
-page.on("console", (m) => { if (m.type() === "error" && !m.text().startsWith("SVT error in")) errors.push(m.text()); });
+const gameErrs = [];
+page.on("console", (m) => { if (m.type() !== "error") return; if (!m.text().startsWith("SVT error in")) errors.push(m.text()); else if (!m.text().startsWith("SVT error in arcade")) gameErrs.push(m.text().slice(0, 160)); });
 await page.goto(url);
 await page.waitForTimeout(500);
 await page.screenshot({ path: out + "/01-intro.png" });
@@ -33,6 +34,7 @@ await page.screenshot({ path: out + "/02-start.png" });
 await page.evaluate(() => SVT.debug.addCash(1e7));
 await page.evaluate(() => SVT.setBuy(10));
 await page.click(".lift-tower .lvl-btn"); // v0.26: floors cap at Lv 10, so x10 three times needs the lift
+await page.evaluate(() => SVT.setBuy(10)); // v0.55: the Level panel opens on Next, which now buys as far as cash goes
 for (let i = 0; i < 3; i++) await page.click("#sheet .btn.up");
 await page.click('#sheet [aria-label="Close"]');
 // tap the empty manager seat -> Hire (pinned at the bottom): the new manager is assigned there straight away
@@ -414,19 +416,19 @@ const nowait = await page.evaluate(() => {
 });
 console.log("cart does not wait", JSON.stringify(nowait));
 if (!(nowait.cash > 0) || nowait.secs > nowait.trip + 0.11) errors.push("Warehouse cart waited or came back empty while the lift was unloading");
-// upgrade badge: ▲ / ▲▲ / ▲▲▲ for 1 / 10 / 50 affordable levels
+// upgrade badge (v0.55): ▲ 1-4 levels, ▲▲ to the next 5, ▲▲▲ to the next 10, lit ▲▲▲ (4) everything to max
 const tri = await page.evaluate(async () => {
   const L = SVT.lab(), out = [];
   const lv = L.freight.lvl, to = (k) => k - (lv % k); // v0.26: floors cap at Lv 10, so the lift carries this test
   const k = SVT.costScale(L, "freight", 0), cost = (n) => SVT.B.bulk("freight", 0, lv, n, 0, 0, k).cost;
-  for (const c of [0, cost(1), cost(to(10)), cost(to(50))]) {
+  for (const c of [0, cost(1), cost(to(5)), cost(to(10)), cost(SVT.maxLevel(L, "freight") - lv)]) {
     L.cash = c * 1.0001; await new Promise((r) => setTimeout(r, 400));
     out.push(document.querySelector(".lift-tower .lvl-btn").dataset.tri);
   }
   return out.join("");
 });
 console.log("badge tiers", tri);
-if (tri !== "0123") errors.push("Upgrade badge tiers wrong: " + tri);
+if (tri !== "01234") errors.push("Upgrade badge tiers wrong (v0.55): " + tri);
 // ×10 rounds up to the next multiple: Lv 56 ×10 -> 60, Lv 60 ×10 -> 70. Max lands on a multiple of 50 when one is
 // affordable (Lv 56 with cash for 140 -> 100; Lv 56 with cash for 60 -> 60), and the max level when the cash reaches it.
 const steps = await page.evaluate(() => {
@@ -438,17 +440,17 @@ const steps = await page.evaluate(() => {
   f.lvl = 56; L.cash = costTo(56, 140); out.push(56 + SVT.quote(L, "freight", 0).count);
   L.cash = costTo(56, 60); out.push(56 + SVT.quote(L, "freight", 0).count);
   L.cash = 1e300; out.push(56 + SVT.quote(L, "freight", 0).count);
-  // v0.36.1: Next jumps to the cap when affordable, else the next multiple of 100, then 50, else the next unlock (5s)
+  // v0.55: Next goes to the cap when affordable, else the highest multiple of 5 the cash reaches, else the next 5
   SVT.setBuy("next");
   L.cash = 1e300; for (const lv of [56, 60, 9]) { f.lvl = lv; out.push(lv + SVT.quote(L, "freight", 0).count); }
-  f.lvl = 56; L.cash = costTo(56, 150); out.push(56 + SVT.quote(L, "freight", 0).count);
-  L.cash = costTo(56, 80); out.push(56 + SVT.quote(L, "freight", 0).count);
+  f.lvl = 56; L.cash = costTo(56, 153); out.push(56 + SVT.quote(L, "freight", 0).count);
+  L.cash = costTo(56, 82); out.push(56 + SVT.quote(L, "freight", 0).count);
   L.cash = costTo(56, 58); out.push(56 + SVT.quote(L, "freight", 0).count);
   L.cash = 1e30; f.lvl = 1; SVT.setBuy(1);
   return out.join(",");
 });
 console.log("step buys", steps);
-if (steps !== "60,70,100,60,400,400,400,400,100,60,60") errors.push("x10, Max or Next rounding is wrong: " + steps);
+if (steps !== "60,70,100,60,400,400,400,400,150,80,60") errors.push("x10, Max or Next rounding is wrong (v0.55): " + steps);
 // back-to-top arrow: hidden at the top, shows when scrolled down, glides back to the top
 await page.evaluate(() => { SVT.setView("lab"); const L = SVT.lab(); while (L.floors.length < 12) L.floors.push({ lvl: 1, stock: 0, left: 0 }); SVT.render(); });
 await page.waitForTimeout(200);
@@ -1118,6 +1120,14 @@ console.log("toast vs cash", JSON.stringify(toastBox));
 if (!toastBox.sheet || toastBox.overlap) errors.push("Toast covers the cash pill with a panel open (v0.42.2): " + JSON.stringify(toastBox));
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 console.log("horizontal overflow", overflow);
+// v0.55.0: no emoji is drawn as text; each one shows as the game's own glyph (the emoji itself sits hidden in g-t)
+const emo = await page.evaluate(() => { const re = /\p{Extended_Pictographic}/u, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), bad = [];
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (re.test(n.nodeValue) && !n.parentNode.closest("g-t")) bad.push(n.nodeValue.slice(0, 20));
+  return { bad, glyphs: document.querySelectorAll("g-l svg").length, known: Object.keys(SVT.GLYPHS || {}).length }; });
+console.log("emoji glyphs", JSON.stringify(emo));
+// v0.55.0: errors the game catches itself (shown as a "Game error" toast) also fail the run, except the arcade test's own
+if (gameErrs.length) errors.push("Game error toasts: " + gameErrs.join(" | "));
+if (emo.bad.length || !emo.glyphs || emo.known < 250) errors.push("Emoji drawn as text: " + emo.bad.join(" "));
 console.log("errors", JSON.stringify(errors));
 await browser.close();
 if (errors.length || overflow) process.exit(1);
