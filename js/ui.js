@@ -1539,6 +1539,15 @@ window.SVT = window.SVT || {};
     return b;
   }
   SVT.duoOn = duoOn;
+  // v0.57 (user: "Why does my phone get really hot"): Battery Saver runs the screen at 15 fps and turns off looping
+  // animations, glows, blur and screen effects (html.saver in style.css). The game earns exactly the same.
+  function saverBtn() {
+    const b = h("button", { class: "btn saver-btn" });
+    const label = () => { b.textContent = "🔋 Battery Saver: " + (SVT.saverOn() ? "On" : "Off"); toggle(b, "on", SVT.saverOn()); };
+    b.addEventListener("click", () => { SVT.setSaver(!SVT.saverOn()); label(); toast(SVT.saverOn() ? "Battery Saver on: fewer animations, cooler phone" : "Battery Saver off"); });
+    label();
+    return b;
+  }
   SVT.openSettings = () => openSettings();
   // v0.42: the Viking-only reset is also in Settings, next to Reset all progress.
   function viking() {
@@ -1561,6 +1570,8 @@ window.SVT = window.SVT || {};
       h("p", null, h("b", { text: "Silicon Valley Tycoon " + buildTag() })),
       h("button", { class: "btn", onclick: checkUpdate, text: "🔄 Check for update" }),
       duoBtn(),
+      saverBtn(),
+      h("p", { class: "muted small", text: "Battery Saver keeps your phone cooler: the screen updates less often and animations and glows are turned off. You earn exactly the same." }),
       SVT.cheatBox ? SVT.cheatBox() : null,
       viking(),
       h("p", { class: "muted", text: "Tap floors, the lift and the warehouse to work them. Tap a dashed seat to hire a manager to automate it and keep earning while you're away (up to 2 hours). Income is limited by the slowest of build, freight and commercial, marked Slowest. Tap a blue Level button for stats and upgrades, and hold Upgrade to keep buying." }),
@@ -1700,15 +1711,24 @@ window.SVT = window.SVT || {};
     // v0.46.2 (user: "game gets glitchy on rush"): while a full-screen mini game (Rush, Bug Hunt) covers the lab, the
     // lab keeps earning but stops redrawing, so the phone spends every frame on the mini game.
     let cover = null, coverAt = 0;
+    // v0.57 (user: "Why does my phone get really hot when I play this game?"): the loop runs at most 30 times a second
+    // (15 with Battery Saver), numbers refresh 4 times a second (2 with Battery Saver), and nothing runs while the app
+    // is in the background (SVT.start catches up the earnings when it comes back). It used to run every display frame,
+    // 60 or 120 times a second on an iPhone, and refresh numbers 7 times a second.
+    let lastDraw = 0;
     (function loop(t) {
       requestAnimationFrame(loop); // v0.46.3: queued first, so an error below can never stop the game loop
+      if (document.hidden) return;
+      const saver = SVT.saverOn();
+      if (t - lastDraw < (saver ? 1000 / 15 : 1000 / 30) - 4) return;
+      lastDraw = t;
       try { SVT.step(); } catch (e) { SVT.reportError(e, "step"); }
-      if (cover ? !cover.isConnected : ++coverAt % 15 === 0) cover = document.querySelector("#rush, #bugs"); // looked up 4x a second, not every frame
+      if (cover ? !cover.isConnected : ++coverAt % 8 === 0) cover = document.querySelector("#rush, #bugs"); // looked up 4x a second, not every frame
       if (!cover) {
         try {
           if (view === "lab" && stale()) render();
           for (let i = 0; i < frames.length; i++) { const f = frames[i]; if (!f.off && f.e.isConnected) f.fn(f.e); }
-          if (dirty || t - lastUi > 150) { dirty = false; update(); lastUi = t; }
+          if (dirty || t - lastUi > (saver ? 500 : 250)) { dirty = false; update(); lastUi = t; }
         } catch (e) { SVT.reportError(e, "screen"); }
       } else dirty = true;
     })(0);

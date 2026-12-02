@@ -2,6 +2,11 @@
 
 Every update gets a version number. The game shows its version in Settings and at the bottom of each screen.
 
+## v0.57.0 (2026-12-02)
+- **Cooler phone.** The game loop now runs at most 30 times a second (it ran every display frame, 60 or more), and numbers refresh 4 times a second instead of 7. Nothing runs while the app is in the background. Coming back replays the time away from the clock (capped at 2 hours, like offline earnings), so nothing is lost.
+- **Fewer repaints.** Glows that animated their shadow every frame (ready buttons, gold triangles, Legendary and Super seats, wormhole, slot lights) now pulse with transforms or glow steadily, and the sticky top bar no longer blurs the moving lab behind it.
+- **Battery Saver in ⚙ Settings.** It drops the screen to 15 fps, stops looping animations, and hides floor effects, sparks and clouds. Earnings are the same. In a test with 8 managed floors on screen, the browser's main-thread work fell from about 420 ms per second to 300 ms normally, and to 75 ms with Battery Saver.
+
 ## v0.56.0 (2026-12-02)
 - **Every lab on one difficulty scale, like Idle Miner Tycoon's mines.** In Idle Miner each mine is a fixed step harder than the one before. Now lab N's prices are 1.07^(N-1) times lab 1's, with every floor 6x the one above. This replaces the hand-tuned table, which had drifted badly: Garage HQ fell to about 3 minutes to IPO and Arcade District to 20 minutes, while lab 90 took 88 days.
 - An efficient player now reaches the IPO in about 2.1 h in Garage HQ, 2.2 h in Arcade District, 3.8 h in lab 10, 15 h in lab 30, 57 h in lab 50 and about 36 days in lab 90. Time to IPO is proportional to the price scale (tests/pace.mjs), and tests/lab-goals.mjs now checks every lab against the formula.

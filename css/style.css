@@ -1804,3 +1804,26 @@ details.fold.vault-lab-select > summary { color: #8e44ad; }
 g-l { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; line-height: 1; position: relative; flex: none; }
 g-l > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 g-t { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; opacity: 0; font-size: 1px; pointer-events: none; }
+
+/* v0.57.0 (user: "Why does my phone get really hot when I play this game?"). Glows that animated box-shadow, filter or
+   background repainted their element every frame; they now pulse with transforms (the compositor runs those without
+   repainting) or hold a steady glow. The sticky top bar no longer blurs the moving lab behind it every frame. */
+.top { backdrop-filter: none; -webkit-backdrop-filter: none; background: var(--surface); }
+.pin.active .pin-dot, .boost.ready { animation: ready-pulse 1.6s ease-in-out infinite; box-shadow: 0 0 0 4px #23905f33; }
+.btn.fund.ready, .nav-btn.fund.ready { animation: none; box-shadow: 0 0 0 4px #23905f44; }
+.lvl-btn[data-tri="4"] .can { animation: ready-pulse 1.4s ease-in-out infinite; box-shadow: 0 0 0 2px #fff3b0, 0 0 12px #ffd23f; }
+.seat.r-legendary { animation: none; box-shadow: 0 0 0 2px #ffffff88, 0 0 12px #ffd24a; }
+.seat.r-super { animation: none; box-shadow: 0 0 12px #ff5e8a, 0 0 3px #fff; }
+.seat.sup.live { animation: ready-pulse .9s ease-in-out infinite; box-shadow: 0 0 0 3px #fff, 0 0 16px 4px var(--rc); }
+.tower.ab-wormhole, .shaft.ab-wormhole { animation: none; }
+.av.r-super .body { animation: none; background-size: 100% 100%; }
+.hh-lights i { animation-name: hh-blink-o; }
+@keyframes hh-blink-o { 50% { opacity: .35; } }
+
+/* v0.57.0: Battery Saver (⚙ Settings, html.saver). Looping animations finish at once, effects and the moving sky are
+   hidden, and the game loop drops to 15 fps (js/ui.js). The mini games keep their animations because they play with them. */
+html.saver *:not(#rush *):not(#bugs *), html.saver *:not(#rush *):not(#bugs *)::before, html.saver *:not(#rush *):not(#bugs *)::after {
+  animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; }
+html.saver .fx, html.saver .sparks, html.saver .cloud { display: none !important; }
+html.saver * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.saver-btn.on { background: #e8f7ee; border-color: var(--good); color: var(--good); }

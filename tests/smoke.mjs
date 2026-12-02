@@ -1120,6 +1120,26 @@ console.log("toast vs cash", JSON.stringify(toastBox));
 if (!toastBox.sheet || toastBox.overlap) errors.push("Toast covers the cash pill with a panel open (v0.42.2): " + JSON.stringify(toastBox));
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 console.log("horizontal overflow", overflow);
+// v0.57.0: Battery Saver stops the looping animations; going to the background and back replays the time away.
+const saver = await page.evaluate(async () => {
+  SVT.setSaver(true); await new Promise((r) => setTimeout(r, 300));
+  const on = document.documentElement.classList.contains("saver"), running = document.getAnimations().filter((a) => a.playState === "running").length;
+  SVT.setSaver(false);
+  const off = document.documentElement.classList.contains("saver");
+  const realNow = Date.now, tick = SVT.tick; let away = 0;
+  SVT.tick = (dt) => { away += dt; return tick(dt); };
+  Object.defineProperty(document, "hidden", { configurable: true, get: () => true });
+  document.dispatchEvent(new Event("visibilitychange"));
+  away = 0; const t0 = realNow();
+  Date.now = () => realNow() + 600000;
+  Object.defineProperty(document, "hidden", { configurable: true, get: () => false });
+  document.dispatchEvent(new Event("visibilitychange"));
+  Date.now = realNow; SVT.tick = tick; delete document.hidden;
+  return { on, running, off, away: Math.round(away) };
+});
+console.log("battery saver", JSON.stringify(saver));
+if (!saver.on || saver.off || saver.running > 3) errors.push("Battery Saver did not stop animations: " + JSON.stringify(saver));
+if (Math.abs(saver.away - 600) > 5) errors.push("Time in the background was not caught up: " + saver.away + " s of 600");
 // v0.55.0: no emoji is drawn as text; each one shows as the game's own glyph (the emoji itself sits hidden in g-t)
 const emo = await page.evaluate(() => { const re = /\p{Extended_Pictographic}/u, w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), bad = [];
   for (let n = w.nextNode(); n; n = w.nextNode()) if (re.test(n.nodeValue) && !n.parentNode.closest("g-t")) bad.push(n.nodeValue.slice(0, 20));
