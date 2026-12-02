@@ -284,9 +284,7 @@ window.SVT = window.SVT || {};
   const now = () => Date.now() / 1000;
   SVT.now = now;
   SVT.prestigeMult = (lab) => {
-    let m = 1;
-    for (let i = 0; i < lab.round; i++) m *= B.ROUNDS[i].mult;
-    return m;
+    return lab.round > 0 ? B.ROUNDS[Math.min(lab.round, B.ROUNDS.length) - 1].total : 1;
   };
   SVT.rank = (id) => B.RANKS.find((r) => r.id === id) || B.VAULT.RARITIES.find((r) => r.id === id); // supers use the Vault's 16 rarities
   SVT.ability = (role, id) => B.ABILITIES[role].find((a) => a.id === id);

@@ -1072,7 +1072,7 @@ window.SVT = window.SVT || {};
         h("div", { class: "fnum", text: n }),
         h("div", { class: "fbody" },
           h("div", { class: "fname" }, h("b", { text: "🔒 " + productName(n) })),
-          h("p", { class: "muted", text: "New tech era: raise " + nf.round.name + " to open it. The lab restarts, but earns ×" + nf.round.mult + " forever." }),
+          h("p", { class: "muted", text: "New tech era: raise " + nf.round.name + " to open it. The lab restarts, but earns ×" + nf.round.total + " forever." }),
           h("div", { class: "actions" }, h("button", { class: "btn fund-cta", onclick: openFunding, text: "Raise " + nf.round.name + " in Funding" }))));
     }
     const btn = bind(h("button", { class: "btn up", onclick: () => SVT.unlockFloor() }), (e) => {
@@ -1502,7 +1502,7 @@ window.SVT = window.SVT || {};
     const L = lab();
     const next = SVT.nextRound(L);
     const ladder = h("ol", { class: "ladder" }, B.ROUNDS.map((r, i) => h("li", { class: i < L.round ? "done" : i === L.round ? "next" : "" },
-      h("b", { text: r.name }), h("span", { text: " ×" + r.mult + " · Floor " + r.needFloor + (r.maxed ? " + lab maxed" : "") + (B.WALLS[r.needFloor + 1] === i ? " · opens " + (r.needFloor + 1) : "") }))));
+      h("b", { text: r.name }), h("span", { text: " ×" + r.total + " · Floor " + r.needFloor + (r.maxed ? " + lab maxed" : "") + (B.WALLS[r.needFloor + 1] === i ? " · opens " + (r.needFloor + 1) : "") }))));
     let armed = false;
     const btn = h("button", { class: "btn fund-cta big" });
     const can = SVT.canRaise(L);

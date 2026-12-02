@@ -2,6 +2,11 @@
 
 Every update gets a version number. The game shows its version in Settings and at the bottom of each screen.
 
+## v0.56.0 (2026-12-02)
+- **Every lab on one difficulty scale, like Idle Miner Tycoon's mines.** In Idle Miner each mine is a fixed step harder than the one before. Now lab N's prices are 1.07^(N-1) times lab 1's, with every floor 6x the one above. This replaces the hand-tuned table, which had drifted badly: Garage HQ fell to about 3 minutes to IPO and Arcade District to 20 minutes, while lab 90 took 88 days.
+- An efficient player now reaches the IPO in about 2.1 h in Garage HQ, 2.2 h in Arcade District, 3.8 h in lab 10, 15 h in lab 30, 57 h in lab 50 and about 36 days in lab 90. Time to IPO is proportional to the price scale (tests/pace.mjs), and tests/lab-goals.mjs now checks every lab against the formula.
+- **Funding rounds follow Idle Miner's prestige ladder.** After each round the lab earns x4, x20, x30, x45, x60, then x145 at the IPO (was x2, x4, x8, x24, x72, x288). The first round is the big jump, as in Idle Miner. The Funding ladder shows each round's total.
+
 ## v0.55.0 (2026-11-30)
 - **Next buys more.** Next now buys up to the highest multiple of 5 you can afford, and Max once you can afford every level left. With less than that it still goes to the next multiple of 5.
 - **Clearer triangles on Level buttons.** 1 triangle: you can buy 1 to 4 levels. 2: you can reach the next multiple of 5. 3: you can reach the next multiple of 10. 3 gold, glowing: you can buy every level up to max.
