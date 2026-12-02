@@ -1275,11 +1275,24 @@ window.SVT = window.SVT || {};
     last = t;
     SVT.tick(dt);
   };
+  // v0.57: Battery Saver (⚙ Settings) runs the screen at 15 fps and turns off animations, glows and screen effects.
+  SVT.saverOn = () => !!S.saver;
+  SVT.setSaver = (on) => { S.saver = !!on; document.documentElement.classList.toggle("saver", !!on); save(); emit("change"); };
   SVT.start = () => {
     last = performance.now();
-    setInterval(() => { if (performance.now() - last > 400) SVT.step(); }, 500);
-    setInterval(save, 10000);
-    document.addEventListener("visibilitychange", () => { if (document.hidden) save(); });
+    document.documentElement.classList.toggle("saver", !!S.saver);
+    // v0.57: nothing runs while the app is in the background. On the way back, the time away is replayed from the
+    // wall clock (performance.now() can stand still while iOS has the app suspended), capped like offline earnings.
+    let hiddenAt = 0;
+    setInterval(() => { if (!document.hidden && performance.now() - last > 400) SVT.step(); }, 1000);
+    setInterval(() => { if (!document.hidden) save(); }, 10000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { SVT.step(); hiddenAt = Date.now(); save(); return; }
+      const away = hiddenAt ? Math.min(B.OFFLINE_CAP, (Date.now() - hiddenAt) / 1000) : 0;
+      hiddenAt = 0;
+      last = performance.now();
+      if (away > 0) { try { SVT.tick(away); } catch (e) { SVT.reportError(e, "step"); } emit("change"); }
+    });
     window.addEventListener("pagehide", save);
   };
 })();
