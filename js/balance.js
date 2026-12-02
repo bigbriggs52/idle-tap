@@ -19,9 +19,9 @@ window.SVT = window.SVT || {};
   }
 
   const B = {
-    VERSION: "0.55.0",
+    VERSION: "0.56.0",
     // Release time in UTC, set with each release. Shown after the version in the player's local time.
-    BUILT: "2026-11-30T05:49Z",
+    BUILT: "2026-12-02T05:09Z",
     FLOORS: 30,
     // v0.26: lower caps, because the IPO needs every floor, the lift and the warehouse at max level. The hubs cap at
     // Lv 400: that is the income every lab ends with, so the deep floors must stay affordable against it, and
@@ -51,13 +51,17 @@ window.SVT = window.SVT || {};
     // Floors that need a funding round before they can be unlocked (prestige walls). v0.26: a round every 5 floors.
     WALLS: { 6: 0, 11: 1, 16: 2, 21: 3, 26: 4 },
     // The last round (IPO) also needs every floor, the lift and the warehouse at max level (SVT.canRaise).
+    // v0.56 (user: "Research how idle miner tycoon does their progressions"): a round sets the lab's income multiplier
+    // to Idle Miner's prestige ladder for a mine (x4, x20, x30, x45, x60, x145 for prestige 1 to 6, per the Idle Miner
+    // wiki), so the first round is the big jump and later ones add less. Was x2, x4, x8, x24, x72, x288. `mult` is the
+    // step from the round before, `total` the lab's multiplier after it.
     ROUNDS: [
-      { name: "Seed", mult: 2, needFloor: 5 },
-      { name: "Series A", mult: 2, needFloor: 10 },
-      { name: "Series B", mult: 2, needFloor: 15 },
-      { name: "Series C", mult: 3, needFloor: 20 },
-      { name: "Series D", mult: 3, needFloor: 25 },
-      { name: "IPO", mult: 4, needFloor: 30, maxed: true },
+      { name: "Seed", total: 4, needFloor: 5 },
+      { name: "Series A", total: 20, needFloor: 10 },
+      { name: "Series B", total: 30, needFloor: 15 },
+      { name: "Series C", total: 45, needFloor: 20 },
+      { name: "Series D", total: 60, needFloor: 25 },
+      { name: "IPO", total: 145, needFloor: 30, maxed: true },
     ],
 
     // v0.30: five tiers. Since v0.42 every tier runs the same Speed ability; the tier sets its strength, active time
@@ -187,6 +191,7 @@ window.SVT = window.SVT || {};
     ROLE_NAMES: { floor: "Floor Lead", freight: "Logistics Lead", commercial: "Commercial Director" },
   };
 
+  B.ROUNDS.forEach((r, i) => { r.mult = r.total / (i ? B.ROUNDS[i - 1].total : 1); });
   B.floorMult = stepMultiplier(FLOOR_MILESTONES, B.FLOOR_STEP);
   B.hubMult = stepMultiplier(HUB_MILESTONES, B.HUB_STEP);
 
@@ -291,21 +296,16 @@ window.SVT = window.SVT || {};
   B.HIRE = { first: 500, grow: 1.8 };
   B.hireCost = (role, k) => B.HIRE.first * Math.pow(B.HIRE.grow, k || 0);
 
-  // Per-lab price scaling (see SVT.costScale). v0.28: every lab's floor prices grow 6x per floor (grow 0.6, was 0.72)
-  // so 100 levels of floor 30 stay affordable with the hubs capped at Lv 400; the labs differ by scale, fitted with
-  // tests/lab-goals.mjs to about 2.2h, 2.9h, 4.3h, 7.6h, 13h to IPO for labs 1-5, then 14h rising 6% per lab to
-  // about 57h for lab 30.
-  B.LAB_DIFF = {
-    garage: { scale: 0.014, grow: 0.55 },
-    arcade: { scale: 0.099, grow: 0.6 },
-    library: { scale: 0.46, grow: 0.6 },
-    maker: { scale: 1.4, grow: 0.6 },
-    studio: { scale: 2.8, grow: 0.6 },
-  };
-  // Labs 6-30: scale from tests/lab-goals.mjs (about 6% more time per lab), grow 0.6 everywhere.
-  const SCALE_6_30 = [3.1, 3.4, 3.5, 3.8, 4.1, 4.3, 4.6, 4.9, 5.2, 5.6, 5.9, 6.3, 6.7, 7.2, 7.6, 8.1, 8.6, 9.1, 9.7, 10, 11, 12, 12, 13, 14];
-  // v0.48: labs 31-50 (The Frontier) keep climbing about 6.5% per lab from lab 30's scale.
-  SVT.LABS.slice(5).forEach((l, i) => { B.LAB_DIFF[l.id] = { scale: i < SCALE_6_30.length ? SCALE_6_30[i] : Number((14 * Math.pow(1.065, i - SCALE_6_30.length + 1)).toPrecision(2)), grow: 0.6 }; });
+  // Per-lab price scaling (see SVT.costScale). v0.56 (user: "Rework the difficulty in the mines ... make it so each mine
+  // is gained on a scale"): like Idle Miner, where every mine is a fixed step harder than the one before, one formula
+  // now sets every lab, replacing the hand-fitted table (which had drifted: Garage HQ fell to 3 minutes to IPO and
+  // Arcade to 20, while lab 30 took 49 hours and lab 90 88 days).
+  //   price scale of lab N = MINE_STEP^(N-1), every floor 6x the one above (grow 0.6)
+  // tests/pace.mjs shows IPO time is proportional to the price scale (scale 1 = 2.1 h for an efficient player), so lab
+  // N takes 2.1 h x 1.07^(N-1): Garage HQ 2.1 h, Arcade 2.2 h, lab 10 3.8 h, lab 30 15 h, lab 50 57 h, lab 90 ~36 days.
+  B.MINE_STEP = 1.07;
+  B.LAB_DIFF = {};
+  SVT.LABS.forEach((l, i) => { B.LAB_DIFF[l.id] = { scale: Math.pow(B.MINE_STEP, i), grow: 0.6 }; });
 
   B.tierOf = (n) => SVT.TIERS.findIndex((t) => n >= t.from && n <= t.to);
 
