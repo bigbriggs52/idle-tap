@@ -13,6 +13,8 @@ window.SVT = window.SVT || {};
     START_COINS: 500, ROUND_COINS: 25, IPO_COINS: 100, RAID_COINS: 10, CHEAT: "money", CHEAT_COINS: 5000,
     // Cheat codes typed in Settings, no limit. v0.54.2 (user): "grand" gives 100,000.
     CHEATS: { money: 5000, grand: 100000 },
+    // v0.57.1 (user: "I want a cheat for tech vault coins, 1000 coins code tech"): wild Tech Vault coins, no limit.
+    VAULT_CHEATS: { tech: 1000 },
     // Spins: cost and rarity odds Common..Mythic. User: "500 coins a spin or more for higher rarity".
     SPINS: [
       { id: "basic", name: "Basic", cost: 500, odds: [0.40, 0.30, 0.18, 0.09, 0.027, 0.003] },
@@ -300,6 +302,16 @@ window.SVT = window.SVT || {};
     return n;
   };
 
+  // Tech Vault coin codes: wild coins, good at any open lab. Returns the coins added (0 for an unknown code).
+  SVT.vaultCheat = (code) => {
+    const n = SUPER.VAULT_CHEATS[String(code || "").trim().toLowerCase()] || 0;
+    const S = SVT.state();
+    if (!n || !S.vault) return 0;
+    S.vault.wild = (S.vault.wild || 0) + n;
+    SVT.save();
+    return n;
+  };
+
   // ---------- UI ----------
   const pct = (x) => (x > 0 && x < 0.01 ? (x * 100).toFixed(1) : Math.round(x * 100)) + "%";
   const starsText = (n) => "★".repeat(n) + "☆".repeat(5 - n);
@@ -503,8 +515,9 @@ window.SVT = window.SVT || {};
     const { h, toast } = SVT.ui;
     const input = h("input", { class: "cheat-input", type: "text", placeholder: "Cheat code", autocomplete: "off", autocapitalize: "off", spellcheck: "false", "aria-label": "Cheat code" });
     const go = () => {
-      const got = SVT.superCheat(input.value);
+      const got = SVT.superCheat(input.value), tech = got ? 0 : SVT.vaultCheat(input.value);
       if (got) { toast("💠 +" + SVT.fmt(got) + " Hero coins (" + SVT.fmt(st().coins) + ")", "big"); if (SVT.render) SVT.render(); }
+      else if (tech) { toast("🪙 +" + SVT.fmt(tech) + " Tech Vault coins (" + SVT.fmt(SVT.state().vault.wild) + " wild)", "big"); if (SVT.render) SVT.render(); }
       else toast("Unknown code");
       input.value = "";
     };

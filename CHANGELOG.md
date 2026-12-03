@@ -2,6 +2,9 @@
 
 Every update gets a version number. The game shows its version in Settings and at the bottom of each screen.
 
+## v0.57.1 (2026-12-03)
+- **New cheat code "tech":** type it in ⚙ Settings to get 1,000 wild Tech Vault coins, with no limit. "money" (+5,000 Hero coins) and "grand" (+100,000 Hero coins) still work.
+
 ## v0.57.0 (2026-12-02)
 - **Cooler phone.** The game loop now runs at most 30 times a second (it ran every display frame, 60 or more), and numbers refresh 4 times a second instead of 7. Nothing runs while the app is in the background. Coming back replays the time away from the clock (capped at 2 hours, like offline earnings), so nothing is lost.
 - **Fewer repaints.** Glows that animated their shadow every frame (ready buttons, gold triangles, Legendary and Super seats, wormhole, slot lights) now pulse with transforms or glow steadily, and the sticky top bar no longer blurs the moving lab behind it.
