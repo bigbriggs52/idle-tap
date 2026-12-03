@@ -2,6 +2,9 @@
 
 Every update gets a version number. The game shows its version in Settings and at the bottom of each screen.
 
+## v0.57.2 (2026-12-03)
+- **Random mine in the Tech Vault is really random now.** Rolls paid with wild coins always went to the open lab with the most coins of its own. With no lab coins anywhere (for example after the "tech" code), that was always the first lab on the map, Garage HQ. Now a lab with a few coins of its own goes first, so those coins get used, and otherwise every open lab is equally likely. In a 40-roll test the rolls spread over all three open labs. Labs with enough coins of their own still roll first.
+
 ## v0.57.1 (2026-12-03)
 - **New cheat code "tech":** type it in ⚙ Settings to get 1,000 wild Tech Vault coins, with no limit. "money" (+5,000 Hero coins) and "grand" (+100,000 Hero coins) still work.
 
