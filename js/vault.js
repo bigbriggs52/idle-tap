@@ -109,8 +109,8 @@ window.SVT = window.SVT || {};
   };
   SVT.vaultItem = (id) => S().items.find((x) => x.id === id) || null;
   // Bulk rolls (v0.34, user's ask: "buy bulk Max in the vault"). ANY = a random lab per roll. Labs with their own coins
-  // go first (any of them, at random); once none can pay on its own, the lab with the most coins left rolls on wild
-  // coins, so the count the button promises is the count the player gets.
+  // go first (any of them, at random); once none can pay on its own, a random open lab rolls on wild coins (one with a
+  // few coins of its own first), so the count the button promises is the count the player gets.
   SVT.VAULT_ANY = "any";
   SVT.VAULT_BULK_MAX = 100; // rolls per press
   SVT.vaultRollable = (stake) => SVT.LABS.filter((l) => SVT.vaultSpendable(l.id) >= stake);
@@ -118,8 +118,13 @@ window.SVT = window.SVT || {};
     if (labId !== SVT.VAULT_ANY) return (coins[labId] || 0) + (SVT.state().labs[labId] ? wild : 0) >= stake ? labId : null;
     const own = SVT.LABS.filter((l) => (coins[l.id] || 0) >= stake);
     if (own.length) return own[Math.floor(r() * own.length)].id;
-    const open = SVT.LABS.filter((l) => SVT.state().labs[l.id] && (coins[l.id] || 0) + wild >= stake).sort((a, b) => (coins[b.id] || 0) - (coins[a.id] || 0));
-    return open.length ? open[0].id : null;
+    // v0.57.2 (user: "When I click random is it really doing random? I feel like it's always garage hq"): it wasn't.
+    // On wild coins it took the open lab with the most coins of its own, and with none anywhere that was always the
+    // first lab on the map, Garage HQ. Now labs with a few coins of their own go first (at random, so those coins get
+    // used), then any open lab at random.
+    const open = SVT.LABS.filter((l) => SVT.state().labs[l.id] && (coins[l.id] || 0) + wild >= stake);
+    const part = open.filter((l) => (coins[l.id] || 0) > 0), from = part.length ? part : open;
+    return from.length ? from[Math.floor(r() * from.length)].id : null;
   }
   // How many rolls a Max press makes at this stake (a dry run of the same picking rule).
   SVT.vaultMaxRolls = (labId, stake, limit) => {

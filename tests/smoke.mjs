@@ -1120,6 +1120,19 @@ console.log("toast vs cash", JSON.stringify(toastBox));
 if (!toastBox.sheet || toastBox.overlap) errors.push("Toast covers the cash pill with a panel open (v0.42.2): " + JSON.stringify(toastBox));
 const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
 console.log("horizontal overflow", overflow);
+// v0.57.2 (user: "When I click random is it really doing random? I feel like it's always garage hq"): rolls on wild
+// coins alone spread over the open labs instead of always landing on the first one.
+const randomLab = await page.evaluate(() => {
+  const S = SVT.state(), v = S.vault, keep = { coins: Object.assign({}, v.coins), wild: v.wild, items: v.items.length };
+  for (const k in v.coins) v.coins[k] = 0;
+  v.wild = 40;
+  const got = SVT.vaultRollMany(SVT.VAULT_ANY, 1, 40), labs = {};
+  got.forEach((it) => { labs[it.lab] = (labs[it.lab] || 0) + 1; });
+  v.items.splice(keep.items); v.coins = keep.coins; v.wild = keep.wild; SVT.vaultRecalc();
+  return { rolled: got.length, open: Object.keys(S.labs).filter((id) => id !== "raid").length, labs };
+});
+console.log("random lab", JSON.stringify(randomLab));
+if (randomLab.rolled !== 40 || (randomLab.open > 1 && Object.keys(randomLab.labs).length < 2)) errors.push("Vault: random lab always picks the same lab " + JSON.stringify(randomLab));
 // v0.57.0: Battery Saver stops the looping animations; going to the background and back replays the time away.
 const saver = await page.evaluate(async () => {
   SVT.setSaver(true); await new Promise((r) => setTimeout(r, 300));
