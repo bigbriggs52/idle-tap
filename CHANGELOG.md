@@ -2,6 +2,13 @@
 
 Every update gets a version number. The game shows its version in Settings and at the bottom of each screen.
 
+## v0.58.0 (2026-12-04)
+- **Two new maps, 40 new labs.**
+  - **Deep Blue (labs 91–110)** is under the sea: Coral Reef, Kelp Forest, Shipwreck Salvage, Pearl Farm, Lighthouse Point, Whale Song Studio, Jellyfish Lab, Submarine Yard, Midnight Trench, Iceberg Base, Turtle Bay, Fish Market, Surf City, Mermaid Market, Hydrothermal Vents, Octopus Workshop, Sea Farm, Shark Tank Labs, Tidal Power Plant and Poseidon's Palace.
+  - **Tiny Town (labs 111–130)** is a bug-sized backyard world: Ant Colony, Backyard Garden, Dollhouse, Model Railway, Toy Box, Lily Pond, Snail Express, Ladybug Lane, Butterfly Garden, Mouse Hole, Picnic Blanket, Treehouse, Sandbox, Snow Globe, Clockwork Tower, Bookshelf City, Cookie Jar, Spider Silk Mill, Terrarium and Pocket Kingdom.
+- Every new lab has 30 products with their own Vault pictures (3,900 distinct pictures in all), its own manager look and its own floor effects.
+- The new labs follow the same rule as every other lab: each one is 7% harder than the one before. They open the usual way, one new lab each time you beat a lab.
+
 ## v0.57.2 (2026-12-03)
 - **Random mine in the Tech Vault is really random now.** Rolls paid with wild coins always went to the open lab with the most coins of its own. With no lab coins anywhere (for example after the "tech" code), that was always the first lab on the map, Garage HQ. Now a lab with a few coins of its own goes first, so those coins get used, and otherwise every open lab is equally likely. In a 40-roll test the rolls spread over all three open labs. Labs with enough coins of their own still roll first.
 
