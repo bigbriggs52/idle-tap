@@ -89,4 +89,11 @@ export const MAP = {
   "🍯": ["game-icons:honey-jar", O], "🐈": ["game-icons:cat", O], "🎇": ["game-icons:sparkles", Y], "🫘": ["game-icons:coffee-beans", BR], "🥐": ["game-icons:croissant", Y], "🏄": ["game-icons:surfer-van", BL],
   "🦀": ["game-icons:crab", R], "🎻": ["game-icons:violin", BR], "📐": ["mdi:set-square", BL], "🍄": ["game-icons:mushroom-gills", R], "🪁": ["game-icons:kite", PK], "🏝": ["game-icons:island", G], "🌉": ["game-icons:suspension-bridge", R],
   "⚠": ["game-icons:hazard-sign", Y], "🤚": ["game-icons:hand", Y], "✋": ["game-icons:hand", Y], "⌚": ["game-icons:watch", D], "🧢": ["game-icons:billed-cap", BL], "👟": ["game-icons:running-shoe", BL],
+  // v0.58: Deep Blue and Tiny Town
+  "🦪": ["game-icons:oyster", GR], "🐋": ["game-icons:sperm-whale", BL], "🪼": ["game-icons:jellyfish", PK], "🤿": ["mdi:diving-scuba-mask", SK], "🐢": ["game-icons:sea-turtle", G], "🦐": ["game-icons:shrimp", O],
+  "🦈": ["game-icons:shark-fin", GR], "🐜": ["game-icons:ant", BR], "🚂": ["game-icons:steam-locomotive", D], "🐸": ["game-icons:frog", G], "🐌": ["game-icons:snail", BR], "🦋": ["game-icons:butterfly", P],
+  "🐭": ["game-icons:mouse", GR], "🧺": ["game-icons:basket", BR], "🪣": ["game-icons:beach-bucket", R], "🍪": ["game-icons:cookie", BR], "🕸": ["game-icons:spider-web", GR], "🪴": ["ph:potted-plant", G],
+  "🐡": ["game-icons:porcupinefish", Y], "🐦": ["game-icons:hummingbird", SK], "🌴": ["game-icons:palm-tree", G], "🦞": ["game-icons:crab-claw", R], "🐬": ["game-icons:dolphin", BL], "🌲": ["game-icons:pine-tree", G],
+  "🪷": ["game-icons:lotus", PK], "🦗": ["game-icons:cricket", G], "✉": ["game-icons:envelope", W], "🌼": ["game-icons:daisy", Y], "🌸": ["icon-park:blossom", PK], "🧀": ["game-icons:cheese-wedge", Y],
+  "🐿": ["game-icons:squirrel", BR], "🍂": ["game-icons:maple-leaf", O], "⛄": ["game-icons:snowman", W], "🥛": ["game-icons:milk-carton", W],
 };
