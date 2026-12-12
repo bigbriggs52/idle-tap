@@ -543,7 +543,7 @@ if (tdesign.n !== 30 || tdesign.prizes !== 30 || tdesign.s1 !== 1 || tdesign.s30
 // Tokens: boosts multiply lab cash (not the Turbo Mine), the strongest runs first and the others wait, a Time Warp
 // pays the lab you're in N hours of income, replays pay x2 1 h
 const tok = await page.evaluate(() => {
-  const S = SVT.state(), out = {}, L = S.labs.garage, T = S.labs.turbo, t = SVT.now();
+  const S = SVT.state(), out = {}, L = S.labs.arcade, T = S.labs.turbo, t = SVT.now();
   S.turbo.boost = {}; S.turbo.tokens = { x2_1: 1, x6_1: 1, warp_1: 1 };
   const lab0 = SVT.cashMult(L, t, true), tur0 = SVT.cashMult(T, t, true);
   out.use2 = SVT.useToken("x2_1").ok; out.use6 = SVT.useToken("x6_1").ok;
@@ -553,7 +553,7 @@ const tok = await page.evaluate(() => {
   SVT.burnBoost(1200); out.after4200 = SVT.tokenBoost();
   out.none = SVT.useToken("x6_1").ok;
   SVT.switchLab("turbo"); out.warpInTurbo = SVT.useToken("warp_1").ok;
-  SVT.switchLab("garage"); const c0 = L.cash, inc = SVT.rates(L).income; const w = SVT.useToken("warp_1"); out.warp = w.ok && Math.abs(L.cash - c0 - inc * 3600) < 1e-6 * (inc * 3600 + 1);
+  const A = S.labs.arcade; SVT.switchLab("arcade"); A.cash = 0; const c0 = A.cash, inc = SVT.rates(A).income; const w = SVT.useToken("warp_1"); out.warp = w.ok && inc > 0 && Math.abs(A.cash - c0 - inc * 3600) < 1e-6 * (inc * 3600 + 1); out.warpCash = w.cash;
   out.left = SVT.tokenTotal();
   return out;
 });
@@ -564,12 +564,13 @@ await page.evaluate(() => { SVT.closeSheet && SVT.closeSheet(); SVT.state().turb
 await page.screenshot({ path: out + "/12b-tokens.png" });
 const tsheet = await page.evaluate(() => ({ rows: document.querySelectorAll("#sheet .token-row2").length, run: document.querySelector("#sheet .token-run").textContent }));
 if (tsheet.rows !== 2 || !/×2 cash in every lab/.test(tsheet.run)) errors.push("Tokens sheet wrong " + JSON.stringify(tsheet));
-await page.click("#sheet .token-row2.boost .btn"); await page.waitForTimeout(250);
+await page.click("#sheet .token-row2.tk-boost .btn"); await page.waitForTimeout(250);
 if ((await page.evaluate(() => SVT.tokenCount("x4_4") + "|" + SVT.tokenBoost().mult)) !== "1|4") errors.push("Tokens sheet Use button did not apply the boost");
 await page.evaluate(() => { SVT.state().turbo.boost = {}; SVT.switchLab("turbo"); SVT.showTurboClear(1, { prize: ["x2_1"], first: true }); });
 await page.click("text=Level 2:");
 await page.waitForTimeout(300);
 if ((await page.evaluate(() => SVT.lab().stage)) !== 2) errors.push("Level 2 did not open after clearing");
+await page.evaluate(() => { const S = SVT.state(); S.turbo.cleared = Math.max(S.turbo.cleared, 3); SVT.startTurbo(4); }); await page.waitForTimeout(300); // level 4: two shafts
 // v0.46.1: Max all spends until nothing more is affordable (user: "max as much as it can until I have no money left")
 const saveChk = await page.evaluate(() => {
   const L = SVT.lab(); L.floors[0].lvl = 40; L.freight.lvl = 10; L.commercial.lvl = 10;
@@ -666,6 +667,7 @@ if (rushPlan.lives !== undefined || rushPlan.secs > 30 || !rushPlan.lastIn || !(
 console.log("rush run", JSON.stringify(run));
 if (!(run.score >= 3)) errors.push("Rush: sorting with the keys did not score");
 // v0.36.1: a bin sorts on pointerdown (no click needed), and a falling part never catches the pointer
+await page.waitForFunction(() => SVT.rushGame().parts.some((x) => !x.done), null, { timeout: 3000 }).catch(() => {});
 const binTap = await page.evaluate(() => {
   const g = SVT.rushGame(), p = g.parts.filter((x) => !x.done).sort((a, b) => b.y - a.y)[0];
   if (!p) return "no part";
@@ -804,13 +806,23 @@ if (vault.unique !== 400 || vault.dnas !== 400 || vault.items !== 400 || !vault.
 if (!vault.fit || vault.fit.bigHand || !vault.fit.bigFloor || !vault.fit.smallHand || vault.fit.smallFloor || vault.bigInHand || vault.bigOnFloor !== "floor_r") errors.push("Vault: slot fitting wrong " + JSON.stringify(vault.fit));
 if (vault.worn < 4) errors.push("Vault: Chip is not wearing the first items");
 await page.evaluate(() => SVT.setView("home")); await page.waitForTimeout(300);
-const wornEls = await page.locator(".worn").count();
-if (wornEls !== vault.worn) errors.push("Vault: worn items not drawn on the home screen: " + wornEls);
+// v0.59.0: Chip wears his items: each one is drawn inside his SVG, in the group of the body part that wears it (so it
+// moves with him), and a tap on one opens that slot on the Chip tab
+const wornEls = await page.locator(".hero-bot svg .worn-item").count();
+const wornIn = await page.evaluate(() => {
+  const part = { head: ".m-head", neck: ".m-body", body: ".m-body", wrist: ".m-arm.l", hand_l: ".m-arm.l", hand_r: ".m-arm.r", feet: ".m-legs" };
+  const els = [...document.querySelectorAll(".hero-bot svg .worn-item")];
+  return { inside: els.every((g) => !part[g.dataset.slot] || !!g.closest(part[g.dataset.slot])), floating: document.querySelectorAll(".worn-layer, .worn").length, slots: els.map((g) => g.dataset.slot).join(",") };
+});
+if (wornEls < vault.worn || !wornIn.inside || wornIn.floating) errors.push("Vault: worn items not drawn on Chip: " + wornEls + " " + JSON.stringify(wornIn));
 // pictures: every product has a real icon, and the drawn items use it as a mask
 const icons = await page.evaluate(() => { let n = 0, bad = 0; SVT.LABS.forEach((l) => l.products.forEach((p, i) => { n++; if (!SVT.productSvg(l.id, i).startsWith("url(\"data:image/svg+xml")) bad++; })); const v = Object.values(SVT.PRODUCT_ICON); return { n, bad, sets: Object.keys(SVT.ICONS).length, mapped: v.length, distinct: new Set(v).size }; });
 if (icons.n !== 3900 || icons.bad || icons.mapped !== 3900 || icons.distinct !== 3900 || icons.sets !== 3900) errors.push("Vault: every product needs its own icon " + JSON.stringify(icons));
-const maskOk = await page.evaluate(() => [...document.querySelectorAll(".worn .vault-art-ic")].every((el) => (getComputedStyle(el).webkitMaskImage || getComputedStyle(el).maskImage || "").includes("svg")));
-if (!maskOk) errors.push("Vault: item pictures are not drawn as icon masks");
+const maskOk = await page.evaluate(() => [...document.querySelectorAll(".hero-bot .worn-item svg.wi")].every((el) => el.innerHTML.length > 20));
+if (!maskOk) errors.push("Vault: worn item pictures are empty");
+await page.evaluate(() => document.querySelector(".hero-bot .worn-item").dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(300);
+if (!(await page.locator("#vault").count())) errors.push("Vault: tapping a worn item did not open the Chip tab");
+await page.evaluate(() => SVT.closeVault && SVT.closeVault()); await page.waitForTimeout(150);
 await page.screenshot({ path: out + "/19-home-worn.png" });
 // v0.34.1: the side bubbles sit on top of Chip and his items, so a tap on their right side reaches them
 const raidHit = await page.evaluate(() => { const b = document.querySelector(".bubble.b-turbo"), r = b.getBoundingClientRect(), el = document.elementFromPoint(r.left + r.width * 0.8, r.top + r.height / 2); return { hit: !!el && b.contains(el), on: el && (el.className.baseVal || el.className || el.tagName) }; });

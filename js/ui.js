@@ -1420,7 +1420,7 @@ window.SVT = window.SVT || {};
     const where = SVT.isTurbo(lab()) || SVT.labBeaten(lab()) ? null : def().name;
     const row = (id) => {
       const t = T.token(id);
-      return h("div", { class: "token-row2 " + t.kind },
+      return h("div", { class: "token-row2 tk-" + t.kind },
         h("span", { class: "token-ic", text: t.icon }),
         h("span", { class: "token-txt" }, h("b", { text: t.name + " ×" + SVT.tokenCount(id) }),
           h("small", { text: t.kind === "warp" ? (where ? "Pays " + where + " " + t.hours + " h of income now ($" + fmt(SVT.rates(lab()).income * t.hours * 3600) + ")" : "Open one of your labs to use it there") : "×" + t.mult + " cash in every lab for " + t.hours + " h" })),
@@ -1435,7 +1435,7 @@ window.SVT = window.SVT || {};
       running,
       have.length ? h("div", { class: "token-list" }, have.map(row)) : h("p", { class: "vault-empty", text: "No tokens yet. Clear Turbo Mine levels to win them." }),
       h("p", { class: "muted small", text: "Boosts multiply the cash every lab on the map makes (not the Turbo Mine) and stack with Rush, Bug Hunt and Chip's items. Only the strongest boost runs at a time; the others wait their turn, so nothing is wasted, and the same boost again adds its hours. A Time Warp pays the lab you are in." })),
-      { icon: "⏩", foot: h("div", { class: "panel-foot" }, h("button", { class: "btn", onclick: () => openTurbo(), text: "⚡ Turbo Mine ›" })) });
+      { icon: "⏩", foot: h("div", { class: "panel-foot" }, h("button", { class: "btn fund-cta", onclick: () => openTurbo(), text: "⚡ Turbo Mine ›" })) });
   }
   SVT.openTokens = openTokens;
   // The clear popup: what you won and a big button straight into the next level.
@@ -1495,7 +1495,7 @@ window.SVT = window.SVT || {};
           tokenBubble(bubble("b-tokens", "⏩", "Tokens", () => openTokens(), SVT.tokenTotal() > 0)),
           bubble("b-heroes", "🦸", "Heroes", () => SVT.openSupers(), SVT.superCanSpin && SVT.superCanSpin())),
         h("div", { class: "hero" }, sign,
-          h("div", { class: "hero-bot", html: SVT.mascot("hold") }), wornItems(),
+          wornChip(),
           SVT.vaultMult() > 1 ? h("button", { class: "worn-total", "aria-label": "Item bonus", onclick: () => SVT.openChip(), text: "⚡ ×" + SVT.vaultMult() }) : null),
         h("div", { class: "side right" },
           boostBubble(bubble("b-rush", "🏭", "Rush", SVT.openRush, true), "Rush", SVT.rushLeft, SVT.rushWait, () => SVT.state().rush.mult),
@@ -1506,13 +1506,19 @@ window.SVT = window.SVT || {};
       h("footer", { class: "home-foot", text: buildTag() }));
   }
 
-  // Chip's collectibles from the Tech Vault, pinned to his slots (hands, hat, neck, and the floor beside him).
-  // The layer sits exactly over Chip's 200x270 box, so each slot's anchor (in his SVG coordinates) lands on his
-  // hand, wrist, head, neck, chest or feet, and the floor slots land on the grass beside him.
-  function wornItems() {
-    return h("div", { class: "worn-layer", "aria-hidden": "false" }, SVT.vaultWorn().map(({ slot, item }) =>
-      h("button", { class: "worn worn-" + slot.id, style: "left:" + (slot.x / 2) + "%;top:" + (slot.y / 2.7) + "%;--ws:" + slot.size + "px;z-index:" + slot.z, "aria-label": slot.name + ": " + SVT.itemName(item),
-        onclick: () => { toast(SVT.itemName(item) + " · " + item.rarity + (item.boost > 1 ? " · ⚡ ×" + item.boost : ""), "big"); SVT.openChip(slot.id); } }, SVT.itemArt(item, "mini"))));
+  // Chip wearing his Tech Vault collectibles (v0.59.0): the items are drawn inside his SVG (SVT.mascot), on the part
+  // of him that wears them. A tap on one names it and opens that slot on the Chip tab.
+  function wornChip() {
+    const worn = SVT.vaultWorn(), bot = h("div", { class: "hero-bot", html: SVT.mascot("hold", worn) });
+    bot.addEventListener("click", (e) => {
+      const g = e.target.closest && e.target.closest(".worn-item");
+      if (!g) return;
+      const w = worn.find((x) => x.slot.id === g.dataset.slot);
+      if (!w) return;
+      toast(SVT.itemName(w.item) + " · " + w.item.rarity + (w.item.boost > 1 ? " · ⚡ ×" + w.item.boost : ""), "big");
+      SVT.openChip(w.slot.id);
+    });
+    return bot;
   }
 
   // The Tokens bubble shows the running token boost.

@@ -339,6 +339,16 @@ window.SVT = window.SVT || {};
   SVT.itemProduct = (it) => SVT.LABS.find((l) => l.id === it.lab).products[it.product];
   SVT.itemCode = (it) => [SVT.itemProduct(it), RAR[it.rar].name, COLORS[it.color][0] + " " + FINISHES[it.finish].name, SIZES[it.size][0], it.mods.length ? it.mods.join(" + ") : "No mods", "#" + String(it.id).padStart(4, "0") + " " + it.dna];
   // The item picture: a device tile in the item's color and finish, framed in the rarity's hue.
+  // v0.59.0 (user: "I want him to actually wear these accessories, not just float in front of him"): the item's icon as
+  // SVG markup, centred on (cx, cy) at `size` units, for drawing straight into Chip's SVG (js/art.js) so it moves
+  // with the part of him that wears it. Painted in the item's colour with an outline in its rarity colour (CSS .wi-o).
+  SVT.itemSvg = (it, cx, cy, size, slot) => {
+    const id = (SVT.PRODUCT_ICON || {})[it.lab + ":" + it.product], ic = id && SVT.ICONS[id];
+    if (!ic) return "";
+    const x = (cx - size / 2).toFixed(1), y = (cy - size / 2).toFixed(1), sw = ((3.2 * ic.w) / size).toFixed(2);
+    const box = (cls, color, extra) => '<svg class="' + cls + '" x="' + x + '" y="' + y + '" width="' + size + '" height="' + size + '" viewBox="0 0 ' + ic.w + " " + ic.h + '" overflow="visible" color="' + color + '"' + (extra || "") + ">" + ic.body + "</svg>";
+    return '<g class="worn-item r-' + it.rarity + '" data-slot="' + (slot || "") + '" data-item="' + it.id + '">' + box("wi-o", "#fff", ' style="color:var(--rc);--sw:' + sw + 'px"') + box("wi", COLORS[it.color][1]) + "</g>";
+  };
   SVT.itemArt = (it, cls) => {
     const { h } = SVT.ui;
     const fin = FINISHES[it.finish].name.toLowerCase().replace(/[^a-z]/g, "");

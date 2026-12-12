@@ -773,14 +773,7 @@ button:active:not(:disabled) { filter: brightness(.9); transition-duration: 0s; 
 @media (max-width: 360px) { .portrait .av { width: 44px; height: 44px; } }
 
 /* v0.12 Viking Raid: a cold fjord sky, dark stone shafts, and the stage grid. */
-.lab-view.raid .surface-scene { background: linear-gradient(#5f7d99, #c9d9e6 75%); }
-.lab-view.raid .building { background: linear-gradient(#5d5650, #3f3a36); }
-.lab-view.raid .rock { background: radial-gradient(circle at 30% 30%, #2f2b28 0 3px, transparent 4px) 0 0 / 18px 18px, linear-gradient(90deg, #7a716a, #625a54); border-left-color: #4a433e; }
-.lab-view.raid .floor-scene { background: linear-gradient(#e9e4dc 0 60%, #b8ab9a 60%); }
-.lab-view.raid .top .badge { white-space: nowrap; }
-.loc.island { border-color: #6f8aa3; background: linear-gradient(90deg, #eef3f8, var(--surface)); }
-.raid-info { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); margin: 10px 0; }
-.raid-title { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-family: var(--f-display); }
+
 .omens { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 2px; font-size: .85rem; }
 .omens li.good b { color: var(--good); }
 .omens li.bad b { color: var(--warn); }
@@ -790,9 +783,7 @@ button:active:not(:disabled) { filter: brightness(.9); transition-duration: 0s; 
 .stage.open { border-color: var(--copper); color: var(--copper); }
 .stage.locked { opacity: .55; font-size: .8rem; }
 .stage.sel { box-shadow: 0 0 0 3px var(--copper); }
-.lab-view.raid .hills { background: linear-gradient(135deg, transparent 49.5%, #eef3f7 50% 58%, #8394a3 58%) 0 100% / 50% 100% no-repeat, linear-gradient(225deg, transparent 49.5%, #eef3f7 50% 58%, #6f8191 58%) 50% 100% / 50% 100% no-repeat, linear-gradient(135deg, transparent 49.5%, #dfe7ee 50% 56%, #7d8e9d 56%) 100% 100% / 40% 80% no-repeat; }
-.lab-view.raid .sun { background: radial-gradient(circle, #ffffff 0 35%, #e4eef7 50%, #e4eef700 72%); }
-.lab-view.raid .grass { background: linear-gradient(#f4f7fa 0 5px, #9a9f9f 5px 7px, #7b8287 7px 38px, #6a5d52 38px); }
+
 /* Stage goal bar under the header */
 .goal-bar { position: relative; margin: 6px 0 0; height: 24px; border-radius: 999px; background: #2b3a46; overflow: hidden; color: #fff; font: 700 .8rem var(--f-display); display: flex; align-items: center; justify-content: center; }
 .goal-bar .goal-fill { position: absolute; inset: 0; transform-origin: left; background: linear-gradient(90deg, #d0702f, #f0b44a); transition: transform .3s; }
@@ -803,7 +794,6 @@ button:active:not(:disabled) { filter: brightness(.9); transition-duration: 0s; 
 .seg .chip.next { white-space: nowrap; padding-left: 5px; padding-right: 5px; }
 .seg .chip { min-width: 32px; padding-left: 4px; padding-right: 4px; }
 .lvlup span { white-space: nowrap; }
-
 
 /* v0.13 beaten labs: closed, with a trophy */
 .pin.done .pin-dot { border-color: var(--legendary); background: #fff7dc; box-shadow: 0 0 0 4px #e0a21a33; }
@@ -889,7 +879,7 @@ button:active:not(:disabled) { filter: brightness(.9); transition-duration: 0s; 
 .home-stage { display: grid; grid-template-columns: 82px 1fr 82px; align-items: center; gap: 4px; min-height: 0; }
 .side { display: grid; gap: 22px; align-content: center; }
 .bubble { position: relative; width: 76px; height: 76px; padding: 0; border-radius: 50%; border: 4px solid #fff; background: radial-gradient(circle at 35% 30%, #a8dcff, #3f8fd6 70%); box-shadow: 0 5px 0 #1b4e8680, 0 8px 14px #17252c40; cursor: pointer; animation: bob 3s ease-in-out infinite; }
-.bubble.b-raid { background: radial-gradient(circle at 35% 30%, #c9d6e0, #5f7383 70%); animation-delay: -1s; }
+
 .bubble.b-rush { background: radial-gradient(circle at 35% 30%, #ffe9a0, #f0a500 70%); animation-delay: -2s; }
 .bubble-ic { font-size: 2.2rem; line-height: 68px; display: block; filter: drop-shadow(0 3px 0 #0003); }
 .bubble-label { position: absolute; left: 50%; bottom: -14px; translate: -50% 0; padding: 1px 9px 2px; border-radius: 10px; white-space: nowrap; background: linear-gradient(#5b6fe0, #3a46b8); color: #fff; font: .8rem var(--f-display); border: 2px solid #23308a; box-shadow: 0 2px 0 #23308a; }
@@ -1145,19 +1135,13 @@ button:active:not(:disabled) { filter: brightness(.9); transition-duration: 0s; 
 .vault-art.mini .vault-art-rar { display: none; }
 
 /* Chip wearing his collectibles on the home screen: a layer the size of his box, items centred on their anchors */
-.worn-layer { position: absolute; left: 50%; bottom: 0; width: 200px; height: 270px; translate: -50% 0; pointer-events: none; z-index: 2; }
-.worn { position: absolute; translate: -50% -50%; padding: 0; border: 0; background: none; cursor: pointer; pointer-events: auto; animation: bob 3s ease-in-out infinite; filter: drop-shadow(0 4px 4px #0004); }
-.worn .vault-art.mini { width: var(--ws, 44px); height: var(--ws, 44px); background: none; border: 0; box-shadow: none; }
-.worn .vault-art.mini .vault-art-dev { filter: drop-shadow(0 0 3px var(--rc)) drop-shadow(0 0 6px var(--rc)) drop-shadow(0 2px 0 #0005); }
-.worn .vault-art.mini .vault-art-ic { width: 92%; height: 92%; }
+
 .vault-card-where { font-size: .72rem; font-weight: 700; color: #6b5a8a; }
 .vault-details { display: grid; gap: 6px; }
 .vault-auto { width: 100%; margin: 6px 0 10px; }
-.worn-head, .worn-neck, .worn-body, .worn-feet, .worn-wrist { animation: none; }
-.worn-head .vault-art.mini, .worn-neck .vault-art.mini, .worn-body .vault-art.mini { opacity: .96; }
-.worn-hand_r { animation-delay: -1s; } .worn-floor_l { animation-delay: -2s; } .worn-floor_r { animation-delay: -.5s; }
-.worn:active { translate: -50% -50%; scale: .9; }
-@media (max-height: 700px) { .worn-layer { width: 150px; height: 200px; } .worn .vault-art.mini { width: calc(var(--ws, 44px) * .75); height: calc(var(--ws, 44px) * .75); } }
+
+  
+
 .vault-cat { margin: 0; }
 .vault-merge { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; padding: 8px; border-radius: 12px; border: 3px solid var(--rc); background: #fff; }
 .vault-merge-btns { grid-column: 1 / -1; display: flex; gap: 6px; }
@@ -1170,7 +1154,7 @@ button:active:not(:disabled) { filter: brightness(.9); transition-duration: 0s; 
 .vault-merge-body { display: grid; gap: 2px; min-width: 0; }
 .vault-merge-body b { font-size: .85rem; }
 .vault-merge-body small { font-size: .68rem; font-weight: 700; color: #6b5a8a; }
-@media (prefers-reduced-motion: reduce) { .vault, .vault-card.r-mythic, .vault-seg.lock, .vault-art.f-holographic .vault-art-ic, .worn { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .vault, .vault-card.r-mythic, .vault-seg.lock, .vault-art.f-holographic .vault-art-ic { animation: none; } }
 
 /* v0.19: equip buttons, the Chip tab with a slot grid and per-slot inventories, the bonus pill */
 .vault-equip-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
@@ -1286,7 +1270,7 @@ button:active:not(:disabled) { filter: brightness(.9); transition-duration: 0s; 
 .sheet-body.funding p { margin: 0; }
 @media (max-width: 420px) { .lab-view > .top .top-btns .home-btn, .lab-view > .top .top-gear { width: 40px; height: 40px; font-size: 1.15rem; border-radius: 12px; } }
 
-/* v0.33: the sea at the bottom of the home screen, Chip's boat behind him, the boats panel and the raid batch tabs. */
+/* v0.33: the sea at the bottom of the home screen. */
 .lawn { bottom: 30%; }
 .bush.b1 { bottom: 34%; } .bush.b2 { bottom: 30%; }
 .mine-hole { top: 58%; }
@@ -1295,14 +1279,10 @@ button:active:not(:disabled) { filter: brightness(.9); transition-duration: 0s; 
 .wave { position: absolute; left: -20%; width: 140%; height: 18px; border-radius: 50%; border-top: 4px solid #ffffff80; animation: wave-slide 7s linear infinite; }
 .wave.w1 { top: 22%; } .wave.w2 { top: 48%; animation-duration: 9s; animation-delay: -3s; opacity: .7; } .wave.w3 { top: 74%; animation-duration: 11s; animation-delay: -6s; opacity: .5; }
 @keyframes wave-slide { from { translate: -6% 0; } to { translate: 6% 0; } }
-.hero-boat { position: absolute; left: 50%; bottom: -62px; width: 400px; translate: -50% 0; z-index: 0; padding: 0; border: 0; background: none; cursor: pointer; animation: boat-rock 4.5s ease-in-out infinite; transform-origin: 50% 80%; }
-.hero-boat .boat { width: 100%; height: auto; display: block; filter: drop-shadow(0 6px 0 #0d4a7a40); }
-.hero-boat .boat.glow { filter: drop-shadow(0 6px 0 #0d4a7a40) drop-shadow(0 0 10px #ffe36a); }
-@keyframes boat-rock { 0%, 100% { transform: rotate(-1.5deg) translateY(0); } 50% { transform: rotate(1.5deg) translateY(4px); } }
+
 .hero-bot { animation: bot-float 4.5s ease-in-out infinite; }
 @keyframes bot-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
-.token-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.token-pill { display: inline-block; padding: 4px 12px; border-radius: 14px; background: linear-gradient(#e8eef5, #c9d6e4); border: 2px solid #5f7383; color: #1f2f3f; font: .95rem var(--f-display); box-shadow: inset 0 2px 0 #ffffff80, 0 2px 0 #3a4c5c; }
+
 .batch-tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .batch-tab { display: grid; gap: 1px; padding: 5px 2px; border-radius: 10px; border: 2px solid var(--line); background: var(--surface); cursor: pointer; font-family: var(--f-display); }
 .batch-tab b { font-size: .62rem; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -1310,14 +1290,8 @@ button:active:not(:disabled) { filter: brightness(.9); transition-duration: 0s; 
 .batch-tab.sel { border-color: var(--copper); box-shadow: 0 0 0 2px var(--copper); }
 .batch-tab.locked { opacity: .5; }
 .stages { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 5px; }
-.boats-panel .boat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.boat-card { display: grid; gap: 2px; padding: 6px; border-radius: 12px; border: 2px solid var(--line); background: linear-gradient(#8fdcff, #3fb7f5); color: #0c2e4a; cursor: pointer; text-align: center; }
-.boat-card b { font-size: .8rem; } .boat-card small { font-size: .7rem; color: #0c2e4a; }
-.boat-card .boat { width: 100%; height: auto; display: block; }
-.boat-card.locked { filter: grayscale(.8); opacity: .75; }
-.boat-card.locked .boat-pic { filter: brightness(.6); }
-.boat-card.on { border-color: var(--copper); box-shadow: 0 0 0 3px var(--copper); }
-.btn.boats-link { background: linear-gradient(#e8eef5, #c9d6e4); border-color: #5f7383; color: #1f2f3f; }
+
+ 
 
 /* v0.33.1: phones with a side status gutter (iPhone Duo's status pill). #app already honors env(safe-area-inset-right);
    the fixed layers (panels, bottom bar, toasts, Rush, Vault) now do too. Settings can force a 60px right gutter
@@ -1343,52 +1317,17 @@ body.duo { --duo: 60px; }
 .vault-haul { display: grid; gap: 10px; width: 100%; }
 .vault-many .vault-card { font-size: .9rem; }
 
-/* v0.34.1: the side bubbles sit above Chip's boat (its 400px button used to catch taps on the Viking Raid bubble) */
+/* v0.34.1: the side bubbles sit above Chip and his floor items */
 .side { position: relative; z-index: 2; }
-.raid-clear { text-align: center; }
-.raid-clear-horns { font-size: 2.4rem; line-height: 1; animation: pulse 1.2s ease-in-out infinite; }
-.raid-clear-say { margin: 0; font: 1.15rem var(--f-display); color: #5b2fb3; }
-.raid-next { width: 100%; }
 
 /* v0.35: Viking Hoard (reuses the Vault overlay styles in steel and gold) */
-.vault.hoard { background: radial-gradient(circle at 50% -10%, #9fb6c9, #3d5468 45%, #1b2a36); }
-.vault.hoard .vault-head h2 { text-shadow: 0 2px 0 #0d1a24; }
-.vault.hoard .vault-tab.on { color: #2a4055; box-shadow: 0 3px 0 #0d1a24; }
-.vault.hoard .vault-body { background: #f6f3ec; color: #1f2f3f; border-color: #c9d6e4; box-shadow: 0 5px 0 #0d1a24; }
-.vault.hoard .vault-coins { background: #e8eef5; color: #1f2f3f; border-color: #5f7383; box-shadow: 0 2px 0 #0d1a24; }
-.vault.hoard .vault-star { color: #ffd84d; }
-.hoard-tally { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.hoard-filter { border: 3px solid transparent; cursor: pointer; }
-.hoard-filter.on { border-color: #1f2f3f; box-shadow: 0 0 0 2px #fff; }
-.hoard-art { background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--mat) 55%, #fff), var(--mat)); }
-.hoard-emoji { font-size: 3rem; line-height: 1; filter: drop-shadow(0 3px 0 #0004); }
-.vault-card.big .hoard-emoji { font-size: 5rem; }
-.hoard-card.new .vault-card-name::after { content: " NEW"; font: .6rem var(--f-display); color: #fff; background: #e5303e; padding: 1px 5px; border-radius: 6px; vertical-align: middle; }
+
 .hoard-merge-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-radius: 14px; background: #fff; border: 3px solid var(--rc); }
 .hoard-merge-btns { display: flex; gap: 6px; }
-.token-btns { display: flex; gap: 6px; }
 
 /* v0.36: Hoard explained in three steps, relics equip onto the longship */
-.hoard-steps { display: grid; gap: 6px; }
-.hoard-step { display: flex; gap: 10px; align-items: flex-start; padding: 8px 10px; border-radius: 12px; background: #fff; border: 2px solid #dfe6ee; opacity: .75; }
-.hoard-step.on { opacity: 1; border-color: #3fb7f5; box-shadow: 0 0 0 3px #3fb7f533; }
-.hoard-step-n { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #2a4055; color: #fff; display: grid; place-items: center; font: .9rem var(--f-display); }
-.hoard-step div { display: grid; gap: 1px; }
-.hoard-step b { font-size: .92rem; }
-.hoard-step span:not(.hoard-step-n) { font-size: .78rem; color: #4a5a6a; font-weight: 600; }
-.hoard-shipbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 12px; background: linear-gradient(#e8f6ff, #cfeaff); border: 2px solid #3fb7f5; font-weight: 700; font-size: .9rem; }
-.hoard-shipbar.big { display: grid; gap: 4px; text-align: center; }
-.hoard-shipbar.big b { font: 1.4rem var(--f-display); color: #1f5f8a; }
-.hoard-slotbtns { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
-.hoard-slot.empty { display: grid; gap: 2px; padding: 14px 12px; border-radius: 16px; border: 3px dashed #b8c6d4; background: #fff; text-align: center; }
-.hoard-slot-n { font: 1rem var(--f-display); color: #5f7383; }
-.hoard-forge { display: grid; gap: 6px; }
-.hoard-forge > b { font-size: .9rem; }
-.hoard-card.onship { box-shadow: 0 0 0 4px #3fb7f5, 0 4px 0 color-mix(in srgb, var(--rc) 60%, #000); }
-.hoard-equip.off { background: #fff; }
+
 .vault-foot .btn + .btn { margin-top: 8px; }
-.vault.hoard .vault-foot { display: grid; gap: 8px; }
-.vault.hoard .vault-foot .btn + .btn { margin-top: 0; }
 
 /* v0.36.1: backdrop taps close panels on iPhone (cursor: pointer makes Safari send the click), Rush bins answer on touch-down and falling parts never catch a finger */
 .sheet-wrap { cursor: pointer; }
@@ -1401,7 +1340,7 @@ body.duo { --duo: 60px; }
 /* v0.37: Bug Hunt (second mini game) and the home screen's three bubbles per side */
 .side { gap: 26px; }
 .bubble.b-bugs { background: radial-gradient(circle at 35% 30%, #c8f5a6, #4fae3a 70%); animation-delay: -1.5s; }
-.bubble.b-hoard { background: radial-gradient(circle at 35% 30%, #d9c7ff, #7a4fd6 70%); animation-delay: -2.5s; }
+
 .rush.bugs { background: radial-gradient(circle at 50% -10%, #8fe39a, #2f9c5a 45%, #16563a); }
 .rush.bugs .rush-head h2, .rush.bugs .rush-logo { text-shadow: 0 2px 0 #0f3d28; }
 .rush.bugs .rush-body { background: #f3fff4; border-color: #b9ecc2; box-shadow: 0 5px 0 #0f3d28; color: #1b3a2a; }
@@ -1451,21 +1390,14 @@ body.duo { --duo: 60px; }
 .jump-btn.max-all::after { content: " Max all"; font: 700 .72rem var(--f-display); }
 .hire-max b { font-size: .8rem; padding: 4px 8px; }
 
-/* v0.40: bottom bar with Home in the middle and both mini games; token pills explain themselves */
+/* v0.40: bottom bar with Home in the middle and both mini games */
 .bottom-nav.seven { grid-template-columns: 1fr 1fr 1fr 1.3fr 1fr 1fr 1fr; padding-left: 2px; padding-right: 2px; }
 .bottom-nav.seven .nav-btn { font-size: .66rem; padding: 6px 0; gap: 0; }
 .bottom-nav.seven .nav-btn .nav-ic { font-size: 1.2rem; }
 .bottom-nav.seven .nav-btn.center { font-size: .78rem; }
 .bottom-nav.seven .nav-btn.center .nav-ic { font-size: 1.5rem; }
 @media (min-width: 480px) { .bottom-nav.seven .nav-btn { font-size: .75rem; } }
-.token-pill { cursor: pointer; font-size: .85rem; }
-button.token-pill:active { transform: translateY(1px); }
-.token-help .token-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.token-sum-cell { display: grid; justify-items: center; padding: 8px 4px; border-radius: 12px; background: linear-gradient(#e8eef5, #c9d6e4); border: 2px solid #5f7383; color: #1f2f3f; }
-.token-sum-cell b { font: 1.2rem var(--f-display); }
-.token-sum-cell small { font-size: .7rem; }
-.token-help .hoard-steps { margin-top: 10px; }
-.token-help-foot { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
 .vault-earn { margin: -6px 0 0; }
 
 /* v0.41: Unlock max opens every shaft/floor the cash allows (shown only when it would open 2+) */
@@ -1474,7 +1406,6 @@ button.token-pill:active { transform: translateY(1px); }
 .actions .btn.up.unlock-max.show + *, .actions .btn.up { min-width: 0; }
 
 /* v0.42: Reset Viking mine only, at the bottom of the Viking Raid panel */
-.raid-panel .raid-reset { display: block; margin: 18px auto 4px; }
 
 /* v0.42: every manager is Speed; the manager panel shows speed and length per rarity */
 .speed-table { list-style: none; margin: 6px 0 10px; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
@@ -1494,26 +1425,6 @@ body:has(#sheet) #toasts { top: auto; bottom: calc(132px + env(safe-area-inset-b
 /* v0.43 (user: "I want the managers to look like Viking characters"): Viking Raid managers. An iron helmet with ivory
    horns, a big beard in the hair colour, a fur-trimmed leather tunic with a cloak in the rarity colour. Rarer Vikings
    get finer helmets: bronze (Rare), dark steel with a gem (Epic), gold with gold horns (Legendary). */
-.av.viking { --cloak: var(--common); --helm: linear-gradient(#c9d1d6, #7d8a92); --horn: linear-gradient(90deg, #fffbe9, #e8dcb0); background: radial-gradient(circle at 50% 40%, #fff, #dfe8ee); }
-.av.viking.r-uncommon { --cloak: var(--uncommon); background: radial-gradient(circle at 50% 40%, #fff, #d7efdd); }
-.av.viking.r-rare { --cloak: var(--rare); --helm: linear-gradient(#f0c27a, #a8682a); background: radial-gradient(circle at 50% 40%, #fff, #d3e5f6); }
-.av.viking.r-epic { --cloak: var(--epic); --helm: linear-gradient(#5d5873, #24212f); background: radial-gradient(circle at 50% 40%, #fff, #e6d6f8); }
-.av.viking.r-legendary { --cloak: var(--legendary); --helm: linear-gradient(#ffe680, #d49512); --horn: linear-gradient(90deg, #fff3b0, #e0a21a); background: radial-gradient(circle at 50% 40%, #fffbe8, #f6e2a5); }
-.av.viking .tie { display: none; }
-.av.viking .body { background:
-    radial-gradient(ellipse 60% 26% at 50% 4%, #efe3cf 0 60%, transparent 62%),
-    linear-gradient(90deg, var(--cloak) 0 20%, #7a4b28 20% 80%, var(--cloak) 80%);
-  border-radius: 46% 46% 0 0; }
-.av.viking .head { background-image: radial-gradient(circle at 35% 50%, #2b2b2b 0 7%, transparent 8%), radial-gradient(circle at 65% 50%, #2b2b2b 0 7%, transparent 8%); }
-.av.viking .head::before { top: 4%; height: 30%; border-radius: 40%; }
-.av.viking .head::after { display: block; content: ""; position: absolute; left: 8%; right: 8%; top: 60%; height: 62%; margin: 0; width: auto; border-radius: 30% 30% 50% 50% / 20% 20% 80% 80%; background: var(--hair); box-shadow: inset 0 -3px 0 #00000022;
-  -webkit-mask: radial-gradient(ellipse 22% 9% at 50% 14%, transparent 0 95%, #000 100%); mask: radial-gradient(ellipse 22% 9% at 50% 14%, transparent 0 95%, #000 100%); }
-.av.viking .hat { display: block; left: 25%; right: 25%; top: 9%; height: 22%; border-radius: 55% 55% 12% 12%; clip-path: none; filter: none; background: var(--helm); box-shadow: inset 0 -3px 0 #00000033, 0 1px 0 #0000002a; z-index: 1; }
-.av.viking .hat::before, .av.viking .hat::after { content: ""; position: absolute; top: -34%; width: 42%; height: 115%; background: var(--horn); box-shadow: inset -2px 0 0 #00000018; }
-.av.viking .hat::before { left: -34%; border-radius: 80% 10% 40% 60%; transform: rotate(-28deg); }
-.av.viking .hat::after { right: -34%; border-radius: 10% 80% 60% 40%; transform: rotate(28deg); }
-.av.viking.r-epic .hat { box-shadow: inset 0 -3px 0 #00000055, inset 0 0 0 2px #8a4ad6; background: radial-gradient(circle at 50% 70%, #c58bff 0 10%, transparent 12%), var(--helm); }
-.av.viking.r-legendary .hat { background: radial-gradient(circle at 50% 70%, #e0453a 0 10%, transparent 12%), var(--helm); }
 
 /* v0.44 (user: "the managers in each mine should reflect the theme of that mine"): themed lab managers. Every lab
    sets a hat style (h-*), --hatc and --outfit (SVT.MANAGER_LOOKS in ui.js); the chest badge is the lab's emoji.
@@ -1836,3 +1747,58 @@ html.saver *:not(#rush *):not(#bugs *), html.saver *:not(#rush *):not(#bugs *)::
 html.saver .fx, html.saver .sparks, html.saver .cloud { display: none !important; }
 html.saver * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 .saver-btn.on { background: #e8f7ee; border-color: var(--good); color: var(--good); }
+
+/* ---------- v0.59.0: Chip wears his Tech Vault items ----------
+   Each item is drawn inside Chip's SVG (js/art.js) in the group of the body part that wears it, so it breathes, nods
+   and sways with him. The icon is painted in the item's colour over a copy stroked in its rarity colour (an outline
+   that works for filled and line icons alike). No filters: they would re-render on every animation frame. */
+.hero-bot .worn-item { cursor: pointer; }
+.worn-item .wi-o, .worn-item .wi-o * { stroke: var(--rc) !important; stroke-width: var(--sw) !important; stroke-linejoin: round; stroke-linecap: round; }
+.worn-item .wi-o [fill="none"] { fill: none; }
+.worn-item .wi [stroke="currentColor"] { stroke: currentColor; }
+
+/* ---------- v0.59.0: Turbo Mine and tokens ---------- */
+.bubble.b-turbo { background: radial-gradient(circle at 35% 30%, #fff3a0, #f2a900 70%); animation-delay: -1s; }
+.bubble.b-tokens { background: radial-gradient(circle at 35% 30%, #c9f0ff, #2a9fd6 70%); animation-delay: -2.5s; }
+.bubble.b-tokens.boosted .bubble-label { color: #fff3a0; }
+.turbo-cards { display: grid; gap: 6px; padding: 6px 0; }
+.loc.turbo-loc { border-color: #f2a900; background: linear-gradient(90deg, #fff7d6, var(--surface)); }
+.loc.turbo-loc.tokens { border-color: #2a9fd6; background: linear-gradient(90deg, #e3f6ff, var(--surface)); }
+.turbo-panel { display: grid; gap: 8px; }
+.turbo-info { display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(#fffbe6, #fff3c4); border: 2px solid #f2c94c; }
+.turbo-title { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; font-family: var(--f-display); }
+.turbo-prize { font-size: .9rem; }
+.turbo-prize b { color: #a35d00; }
+.turbo-fold > summary { font-weight: 800; }
+.turbo-row { display: grid; grid-template-columns: 34px 1fr auto; gap: 8px; align-items: center; width: 100%; margin: 4px 0; padding: 7px 10px; border-radius: 12px; border: 2px solid var(--line); background: #fff; text-align: left; color: inherit; font: inherit; cursor: pointer; }
+.turbo-row .turbo-n { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: .95rem var(--f-display); background: #e8eef5; color: #2a4055; }
+.turbo-row .turbo-name { display: grid; line-height: 1.2; }
+.turbo-row .turbo-name small { font-size: .74rem; color: #6b5a2a; font-weight: 700; }
+.turbo-row.done .turbo-n { background: #3fae5a; color: #fff; }
+.turbo-row.next { border-color: #f2a900; }
+.turbo-row.next .turbo-n { background: #f2a900; color: #fff; }
+.turbo-row.locked { opacity: .55; }
+.turbo-row.on { box-shadow: 0 0 0 3px #f2a900; }
+.turbo-go { width: 100%; }
+.turbo-clear { display: grid; gap: 10px; text-align: center; }
+.turbo-clear-ic { font-size: 2.4rem; line-height: 1; }
+.turbo-clear-say { margin: 0; font: 1.15rem var(--f-display); color: #a35d00; }
+.turbo-won { display: grid; gap: 2px; padding: 12px; border-radius: 16px; background: linear-gradient(#fff7d6, #ffe58a); border: 3px solid #f2a900; }
+.turbo-won b { font: 1.1rem var(--f-display); color: #5a3a00; }
+.turbo-clear-btns { display: grid; gap: 8px; }
+.lab-view.turbo .surface-scene { background: linear-gradient(#2b2f6b, #6a5acd 70%, #ffd54a); }
+.lab-view.turbo .building { background: linear-gradient(#3d4166, #262844); }
+.lab-view.turbo .floor-scene { background: linear-gradient(#f3f0ff 0 60%, #c9c1ef 60%); }
+.lab-view.turbo .top .badge { white-space: nowrap; }
+.token-chip { grid-column: 1 / -1; justify-self: center; white-space: nowrap; display: block; margin: 6px auto 0; padding: 3px 12px; border-radius: 99px; border: 2px solid #fff; background: linear-gradient(#ffe36a, #f2b100); color: #5a3a00; font: .85rem var(--f-display); box-shadow: 0 2px 0 #b97d08; cursor: pointer; }
+.token-panel { display: grid; gap: 10px; }
+.token-run { padding: 10px 12px; border-radius: 14px; background: #eef2f6; color: #4a5a6a; font-weight: 800; text-align: center; }
+.token-run.on { background: linear-gradient(#fff7d6, #ffe58a); color: #5a3a00; border: 2px solid #f2a900; }
+.token-list { display: grid; gap: 6px; }
+.token-row2 { display: grid; grid-template-columns: 40px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 14px; background: #fff; border: 2px solid #f2c94c; }
+.token-row2.tk-warp { border-color: #4fb8ec; }
+.token-row2 .token-ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 1.4rem; background: radial-gradient(circle at 35% 30%, #fff3a0, #f2a900); }
+.token-row2.tk-warp .token-ic { background: radial-gradient(circle at 35% 30%, #c9f0ff, #2a9fd6); }
+.token-row2 .token-txt { display: grid; line-height: 1.25; }
+.token-row2 .token-txt small { color: #5d6d7e; font-size: .76rem; font-weight: 600; }
+.rush-goal { font: .85rem var(--f-display); letter-spacing: .2px; }
