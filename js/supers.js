@@ -413,7 +413,7 @@ window.SVT = window.SVT || {};
       })) : null;
     shell(h("div", { class: "vault-body" },
       machine(last, last ? "" : "idle"),
-      h("p", { class: "vault-lede", text: coins >= SUPER.SPINS[0].cost ? "Pull the lever to hire a super manager. Every reel is random: area, rarity, power, perk, stars and face." : "Not enough 💠 Hero coins. Each funding round pays " + SUPER.ROUND_COINS + ", an IPO " + (SUPER.ROUND_COINS + SUPER.IPO_COINS) + ", a new Viking stage " + SUPER.RAID_COINS + "." }),
+      h("p", { class: "vault-lede", text: coins >= SUPER.SPINS[0].cost ? "Pull the lever to hire a super manager. Every reel is random: area, rarity, power, perk, stars and face." : "Not enough 💠 Hero coins. Each funding round pays " + SUPER.ROUND_COINS + ", an IPO " + (SUPER.ROUND_COINS + SUPER.IPO_COINS) + ", a new Turbo Mine level " + SUPER.TURBO_COINS + "." }),
       h("div", { class: "vault-stakes hh-tiers" }, SUPER.SPINS.map((s, i) => h("button", { class: "vault-stake" + (i === tier ? " on" : ""), onclick: () => { tier = i; open(); } },
         h("b", { text: s.name }), h("small", { text: "💠 " + SVT.fmt(SVT.superSpinCost(i)) })))),
       h("div", { class: "vault-odds" }, RAR.slice(0, ROLLED).map((r, i) => h("div", { class: "vault-odd r-" + r.id }, h("b", { text: r.name }), h("span", { text: pct(sp.odds[i]) })))),

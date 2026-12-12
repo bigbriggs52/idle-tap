@@ -94,32 +94,39 @@ window.SVT = window.SVT || {};
       epic: { speed: { mult: 3.5, active: 360, cooldown: 900 } },
       legendary: { speed: { mult: 4, active: 720, cooldown: 1800 } },
     },
-    // Assembly Line Rush (mini game): a 45-second sorting run with 3 lives. The score picks a timed income boost
-    // for every lab (not Viking Raid). One run per cooldown; a new boost replaces the old one only if it is bigger.
+    // Assembly Line Rush (mini game): a sorting run. The score picks a timed income boost for every lab and the Turbo
+    // Mine. One run per cooldown; a new boost replaces the old one only if it is bigger.
+    // v0.59.0 (user: "if you misselect or miss something, I don't want it to be 3 strikes you're out, it should be until
+    // the end ... sometimes the bugs and stuff don't add up to above the necessary number ... make it shorter"): no
+    // lives (a wrong bin or a dropped part just scores nothing and ends the streak), 30 s instead of 45, and exactly
+    // PARTS parts come down every run, so the top tier (90% of them) can always be reached.
     RUSH: {
-      SECONDS: 45,
-      LIVES: 3,
+      SECONDS: 30,
+      PARTS: 50,
       COOLDOWN: 15 * 60,
       // v0.47 (user: "I want the rush and bug bonuses to last for like 24 hours"): every tier lasts 24 hours (was 10
       // to 30 min). A better run within those 24 hours still upgrades the boost; the same tier refreshes the clock.
       TIERS: [
         { score: 20, mult: 2, minutes: 1440 },
-        { score: 35, mult: 3, minutes: 1440 },
-        { score: 50, mult: 4, minutes: 1440 },
-        { score: 65, mult: 5, minutes: 1440 },
+        { score: 30, mult: 3, minutes: 1440 },
+        { score: 38, mult: 4, minutes: 1440 },
+        { score: 45, mult: 5, minutes: 1440 },
       ],
     },
-    // Bug Hunt (second mini game, v0.37): a 30-second whack-a-mole run on a 3x3 server rack with 3 lives. Its boost
-    // is a separate timed multiplier that stacks with the Rush boost (both multiply the cash at the warehouse).
+    // Bug Hunt (second mini game, v0.37): whack-a-mole on a 3x3 server rack. Its boost is a separate timed multiplier
+    // that stacks with the Rush boost (both multiply the cash at the warehouse). v0.59.0: no lives (a gem tap or an
+    // escaped bug just scores nothing), 20 s instead of 30, and exactly BUGS bugs (plus GEMS decoys) pop every run, so
+    // the top tier (about 90% of the bugs) can always be reached.
     BUGS: {
-      SECONDS: 30,
-      LIVES: 3,
+      SECONDS: 20,
+      BUGS: 36,
+      GEMS: 8,
       COOLDOWN: 15 * 60,
       TIERS: [ // v0.47: 24 hours each, like Rush
-        { score: 12, mult: 1.5, minutes: 1440 },
-        { score: 20, mult: 2, minutes: 1440 },
+        { score: 14, mult: 1.5, minutes: 1440 },
+        { score: 22, mult: 2, minutes: 1440 },
         { score: 28, mult: 2.5, minutes: 1440 },
-        { score: 36, mult: 3, minutes: 1440 },
+        { score: 32, mult: 3, minutes: 1440 },
       ],
     },
     // Tech Vault (collectible roll): a new player starts with START_COINS wild coins (good at any open lab), and
@@ -160,7 +167,7 @@ window.SVT = window.SVT || {};
       FIRST_ROLL_MIN: 2, // index into RARITIES: the first roll ever is at least Rare
       // Some items boost lab income while Chip wears them. BONUS[rarity index] = { chance the item has one, its
       // multiplier }. Worn bonuses add up (x1.2 and x1.5 make x1.7). v0.45 (user: "shouldn't this be more than 3x" with
-      // 9 of 9 slots at x1.5): no cap any more, so 9 Mythic items make x5.5. Counts in Viking Raid too (v0.33).
+      // 9 of 9 slots at x1.5): no cap any more, so 9 Mythic items make x5.5. Counts in the Turbo Mine too.
       BONUS: [{ chance: 0.2, mult: 1.05 }, { chance: 0.35, mult: 1.1 }, { chance: 0.5, mult: 1.15 }, { chance: 0.7, mult: 1.25 }, { chance: 1, mult: 1.35 }, { chance: 1, mult: 1.5 },
         // the merge-only rarities: +0.25 each, Divine x1.75 up to Ascended x2.75
         { chance: 1, mult: 1.75 }, { chance: 1, mult: 2 }, { chance: 1, mult: 2.25 }, { chance: 1, mult: 2.5 }, { chance: 1, mult: 2.75 }],
@@ -213,7 +220,7 @@ window.SVT = window.SVT || {};
   // (x1.15 a level on top, which made the hubs race ahead of the floors there). It grows smoothly from Lv 1 to 400
   // (B^((L-1)/399)^2: x1.2 by Lv 50, x28 by Lv 200, x1.5M at 400), and hub prices carry the same factor, so a dollar
   // buys the same lift or warehouse capacity, relative to the floors, at every stage of a lab.
-  // Viking Raid stages pass their own scaling (RAID.stage(s).hubK, v0.53.7): a steady factor a level that brings the
+  // Turbo Mine levels pass their own scaling (TURBO.stage(l).hubK, from Viking Raid v0.53.7): a steady factor a level that brings the
   // stage's max-level lift and warehouse to just what all its maxed shafts dig, so they stay in step with the shafts.
   B.hubBoost = (L, raid, kind) => {
     const x = Math.max(0, L - 1);
@@ -242,7 +249,7 @@ window.SVT = window.SVT || {};
   // the hubs stopped holding anything back: floors 19-30 opened and maxed in minutes when each earlier floor took
   // 10-20. Hub prices now rise by the same boost, so capacity per dollar keeps its earlier curve all the way to Lv 400
   // and the late floors keep the pace of the early ones. v0.53.7: the boost is now smooth from Lv 1 (see B.hubBoost),
-  // and prices follow it at every level. Viking Raid hubs (own growth) price without it.
+  // and prices follow it at every level. Turbo Mine hubs (own growth) price without it.
   B.hubPriceBoost = (kind, L, growth) => (kind === "floor" || (growth && growth !== B.HUB_GROWTH) ? 1 : B.hubBoost(L, false, kind));
   B.growth = (kind) => (kind === "floor" ? B.FLOOR_GROWTH : B.HUB_GROWTH);
   B.maxLevel = (kind) => (kind === "floor" ? B.FLOOR_MAX : B.HUB_MAX);

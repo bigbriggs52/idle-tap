@@ -334,7 +334,7 @@ const pins = await page.evaluate(() => ({ total: document.querySelectorAll(".pin
 console.log("pins", JSON.stringify(pins));
 // v0.52.3: each map region and the Islands fold in the rarity drop-down style; only the current lab's region starts open
 const folds = await page.evaluate(() => ({ regions: [...document.querySelectorAll("details.fold.map-fold")].map((d) => d.dataset.region + (d.open ? "+" : "-")).join(), allFold: [...document.querySelectorAll(".map-view details")].every((x) => x.classList.contains("fold")) }));
-if (folds.regions !== "isles-,1+,2-,3-,4-,5-,6-" || !folds.allFold) errors.push("Map: region drop-downs wrong (v0.52.3) " + JSON.stringify(folds));
+if (folds.regions !== "turbo-,1+,2-,3-,4-,5-,6-" || !folds.allFold) errors.push("Map: region drop-downs wrong (v0.52.3) " + JSON.stringify(folds));
 if (pins.total !== 130 || (await page.locator(".map.frontier .pin").count()) !== 20 || (await page.locator(".map.legends .pin").count()) !== 20 || (await page.locator(".map.wonder .pin").count()) !== 20 || (await page.locator(".map.deepblue .pin").count()) !== 20 || (await page.locator(".map.tiny .pin").count()) !== 20) errors.push("Map: expected 130 pins, 20 each on The Frontier, Legends, Wonderworld, Deep Blue and Tiny Town (v0.58) " + JSON.stringify(pins));
 await page.screenshot({ path: out + "/06-map.png", fullPage: true });
 await page.click(".pin.open >> nth=1");
@@ -483,154 +483,93 @@ if (!beat.ok || !beat.beaten || !beat.lab6 || beat.active === "garage" || beat.b
 if (beat.early !== false || beat.roundCoins !== 5 + 50) errors.push("IPO gate or round coins wrong: " + JSON.stringify(beat)); // 5 for the IPO round + 50 for lab 6 opening
 await page.waitForTimeout(300);
 await page.screenshot({ path: out + "/15-map-beaten.png" });
-// Viking Raid: island card on the map, stage sheet, a stage with no abilities, clearing opens the next stage
+// v0.59.0 Turbo Mine: card on the map (in its fold), level sheet, abilities work, clearing pays tokens and opens the next level
 await page.evaluate(() => SVT.setView("map"));
 await page.waitForTimeout(200);
-await page.click("details.map-fold[data-region=isles] > summary"); // v0.52.3: the Islands fold
-await page.click(".loc.island");
+await page.click("details.map-fold[data-region=turbo] > summary");
+await page.click(".loc.turbo-loc >> nth=0");
 await page.waitForTimeout(300);
-await page.screenshot({ path: out + "/10-raid-stages.png" });
-await page.click(".panel-foot .btn");
+await page.screenshot({ path: out + "/10-turbo-levels.png" });
+const tlist = await page.evaluate(() => ({ folds: document.querySelectorAll("#sheet details.turbo-fold").length, rows: document.querySelectorAll("#sheet .turbo-row").length, open: document.querySelectorAll("#sheet .turbo-row.next").length, go: document.querySelector(".turbo-go").textContent }));
+if (tlist.folds !== 3 || tlist.rows !== 30 || tlist.open !== 1 || tlist.go !== "Play level 1") errors.push("Turbo level sheet wrong " + JSON.stringify(tlist));
+await page.click(".panel-foot .turbo-go");
 await page.waitForTimeout(400);
-const raid = await page.evaluate(() => {
+const turbo = await page.evaluate(() => {
   const L = SVT.lab();
-  SVT.debug.addCash(1e6); SVT.unlockFloor(); SVT.hire("floor");
+  SVT.debug.addCash(1e6); SVT.hire("floor");
   const m = Object.values(L.managers)[0];
   if (m) SVT.assign(m.id, "floor", 1);
   const tags = [...document.querySelectorAll(".ab-tag")].filter((e) => getComputedStyle(e).display !== "none").length; // before any ability runs
-  return { id: L.id, stage: L.stage, tags, title: document.querySelector(".lab-title").innerText.replace(/\n/g, " | "), activate: SVT.activate("floor", 1), nav: document.querySelector(".nav-btn.fund").innerText.replace(/\n/g, " ") };
+  return { id: L.id, stage: L.stage, tags, activate: SVT.activate("floor", 1), nav: document.querySelector(".nav-btn.fund").innerText.replace(/\n/g, " "), badge: document.querySelector(".top .badge").textContent };
 });
 await page.waitForTimeout(400);
-raid.boost = await page.locator(".floor .boost:not([hidden])").count();
-console.log("raid", JSON.stringify(raid));
-if (raid.id !== "raid" || raid.stage !== 1) errors.push("Raid stage 1 did not start");
-if (raid.activate !== true || raid.boost !== 1) errors.push("Manager abilities not usable in Viking Raid (v0.23): " + JSON.stringify(raid));
-if (raid.tags !== 0) errors.push("Ability tags visible with no ability running: " + raid.tags);
-await page.screenshot({ path: out + "/11-raid-stage.png" });
-await page.evaluate(() => { SVT.debug.addCash(1e15); for (let i = 0; i < 40; i++) SVT.unlockFloor(); });
-await page.waitForTimeout(400);
-const doneW = await page.evaluate(() => { const b = document.querySelector(".floor.done .fbody"); return b ? b.getBoundingClientRect().width : -1; });
-await page.locator(".floor.done").scrollIntoViewIfNeeded();
-await page.screenshot({ path: out + "/11b-raid-all-shafts.png" });
-if (doneW < 200) errors.push("All-shafts-open box is squeezed (" + doneW + "px wide)");
+turbo.boost = await page.locator(".floor .boost:not([hidden])").count();
+console.log("turbo", JSON.stringify(turbo));
+if (turbo.id !== "turbo" || turbo.stage !== 1 || turbo.badge !== "Level 1 of 30" || !/Levels/.test(turbo.nav)) errors.push("Turbo level 1 did not start " + JSON.stringify(turbo));
+if (turbo.activate !== true || turbo.boost !== 1) errors.push("Manager abilities not usable in the Turbo Mine: " + JSON.stringify(turbo));
+if (turbo.tags !== 0) errors.push("Ability tags visible with no ability running: " + turbo.tags);
+await page.screenshot({ path: out + "/11-turbo-level.png" });
 const capped = await page.evaluate(() => {
-  const L = SVT.lab(), max = SVT.raidStage(L).max.freight;
+  const L = SVT.lab(), max = SVT.turboStage(L).max.freight;
+  SVT.debug.addCash(1e15);
   SVT.state().buy = "max";
   const q = SVT.quote(L, "freight", 0);
-  const gatedFirst = SVT.maxLevel(L, "freight"); // v0.46: shafts first, then the hubs can follow
   L.floors.forEach((f, i) => SVT.upgrade("floor", i + 1));
   SVT.upgrade("freight", 0); SVT.upgrade("commercial", 0);
   SVT.tick(1);
-  return { max, gatedFirst, lift: L.freight.lvl, shaft: L.floors[0].lvl, shaftMax: SVT.raidStage(L).max.floor, quoteAtMax: SVT.quote(L, "freight", 0).count, first: q.count, won: L.won, p: SVT.raidProgress(L).p };
+  return { max, lift: L.freight.lvl, shaft: L.floors[0].lvl, shaftMax: SVT.turboStage(L).max.floor, quoteAtMax: SVT.quote(L, "freight", 0).count, first: q.count, won: L.won, p: SVT.turboProgress(L).p };
 });
-console.log("raid max", JSON.stringify(capped));
-if (capped.lift !== capped.max || capped.shaft !== capped.shaftMax || capped.quoteAtMax !== 0 || !capped.won) errors.push("Raid max level or clear-by-maxing is wrong");
-await page.waitForTimeout(400);
-await page.screenshot({ path: out + "/12-raid-clear.png" });
-const cleared = await page.evaluate(() => SVT.state().raid.cleared);
-if (cleared !== 1 || !(await page.locator("h2", { hasText: "Stage 1 plundered!" }).isVisible())) errors.push("Raid stage did not clear");
-// v0.34.1: the clear popup names the next mine and goes straight into it; it also shows when a panel was open
-const nextBtn = await page.locator(".raid-next").textContent();
-if (!nextBtn.startsWith("⚔️ Raid stage 2: " + (await page.evaluate(() => SVT.RAID.stage(2).name)))) errors.push("Raid clear popup next button wrong: " + nextBtn);
-await page.evaluate(() => SVT.openRaid());
-const popupOverPanel = await page.evaluate(() => new Promise((res) => { SVT.showRaidClear(1, { tokens: 1 }); setTimeout(() => res(!!document.querySelector(".raid-clear")), 50); }));
-if (!popupOverPanel) errors.push("Raid clear popup does not replace an open panel");
+console.log("turbo max", JSON.stringify(capped));
+if (capped.lift !== capped.max || capped.shaft !== capped.shaftMax || capped.quoteAtMax !== 0 || !capped.won) errors.push("Turbo max level or clear-by-maxing is wrong " + JSON.stringify(capped));
+await page.waitForTimeout(500);
+await page.screenshot({ path: out + "/12-turbo-clear.png" });
+const tclear = await page.evaluate(() => ({ cleared: SVT.state().turbo.cleared, tokens: Object.assign({}, SVT.state().turbo.tokens), won: document.querySelector(".turbo-won b") && document.querySelector(".turbo-won b").textContent }));
+if (tclear.cleared !== 1 || tclear.tokens.x2_1 !== 1 || !(await page.locator("h2", { hasText: "Level 1 cleared!" }).isVisible()) || !/×2 boost · 1 h/.test(tclear.won || "")) errors.push("Turbo level did not clear or pay its token " + JSON.stringify(tclear));
+const nextBtn = await page.locator(".turbo-next").textContent();
+if (!nextBtn.startsWith("⚡ Level 2: " + (await page.evaluate(() => SVT.TURBO.stage(2).name)))) errors.push("Turbo clear popup next button wrong: " + nextBtn);
+await page.evaluate(() => SVT.openTurbo());
+const popupOverPanel = await page.evaluate(() => new Promise((res) => { SVT.showTurboClear(1, { prize: ["x2_1"], first: false }); setTimeout(() => res(!!document.querySelector(".turbo-clear")), 50); }));
+if (!popupOverPanel) errors.push("Turbo clear popup does not replace an open panel");
 // v0.34.2: the popup has no close button and a tap on the backdrop leaves it up; Home is the only other way out
 await page.click("#sheet", { position: { x: 5, y: 5 }, force: true }); await page.waitForTimeout(100);
 // v0.34.3: no pinch zoom (viewport meta, touch-action and gesture handlers)
 const noZoom = await page.evaluate(() => ({ meta: document.querySelector('meta[name="viewport"]').content, ta: getComputedStyle(document.body).touchAction, js: SVT.noZoom === true }));
 if (!noZoom.meta.includes("maximum-scale=1") || !noZoom.meta.includes("user-scalable=no") || noZoom.ta !== "pan-x pan-y" || !noZoom.js) errors.push("Pinch zoom not disabled: " + JSON.stringify(noZoom));
-const stickyClear = await page.evaluate(() => ({ up: !!document.querySelector(".raid-clear"), x: !!document.querySelector("#sheet .x-btn"), home: [...document.querySelectorAll(".raid-clear .btn")].some((b) => b.textContent.includes("Home")) }));
-if (!stickyClear.up || stickyClear.x || !stickyClear.home) errors.push("Raid clear popup should be sticky with a Home button: " + JSON.stringify(stickyClear));
-// v0.33: a first clear pays Viking tokens (batch 1 pays 1), tokens unlock boats, the raid def has 50 shaft names and 5 tiers
-const viking = await page.evaluate(() => { const R = SVT.RAID, L = SVT.lab(); return { tokens: SVT.vikingTokens(), boats: SVT.boatsUnlocked(), boat: SVT.boatIndex(), stages: R.STAGES, shafts50: R.shafts(50), shafts51: R.shafts(51), t1: R.time(1), t50: R.time(50), t51: R.time(51), t250: R.time(250), loot: R.def(50).products.length, tier: R.def(1).tierOf(50), cost2: R.boatCost(2), cost50: R.boatCost(50), svg: SVT.boatSvg(50).length, names: new Set(SVT.BOATS.map((b) => b.name)).size, omens: R.stage(1).omens.length }; });
-console.log("viking", JSON.stringify(viking));
-if (viking.tokens !== 1 || viking.boats !== 2 || viking.boat !== 2) errors.push("Viking tokens or boats wrong after a clear: " + JSON.stringify(viking));
-// v0.51: a Viking shaft is worth the price step more than the one above (not 6x), shaft n+1 opens for shaft n's
-// Lv 1 -> UNLOCK_LV price. v0.53.7: a stage starts from $10 (the v0.51 stake is gone, user's ask)
-const vpace = await page.evaluate(() => { const R = SVT.RAID, lab = SVT.newLab("raid"); lab.stage = 10; lab.floors.push({ lvl: 1, stock: 0, left: 0 });
-  const B = SVT.B, cap = SVT.maxLevel(lab, "floor"), q = (n, to) => B.bulk("floor", n, 1, to - 1, 0, 0, SVT.costScale(lab, "floor", n), cap, SVT.growthOf(lab, "floor")).cost;
-  const r = SVT.rates(lab, SVT.now() + 1e9);
-  return { step: +(r.floors[1] / r.floors[0]).toFixed(4), want: +R.shaftStep(10).toFixed(4), unlock: Math.abs(SVT.raidUnlock(lab, 3) / q(2, R.UNLOCK_LV) - 1) < 1e-9, start: SVT.raidStartCash === undefined && R.START_LV === undefined, main: SVT.shaftValue(SVT.newLab("garage"), 5) }; });
-if (vpace.step !== vpace.want || !vpace.unlock || !vpace.start || vpace.main !== 1) errors.push("Viking shaft pacing wrong (v0.51) " + JSON.stringify(vpace));
-if (viking.stages !== 250 || viking.shafts50 !== 50 || viking.shafts51 !== 1 || viking.t1 !== 1500 || Math.abs(viking.t50 - 6000) > 1e-6 || Math.abs(viking.t51 - 6000) > 1e-6 || Math.abs(viking.t250 - 1536000) > 1e-6) errors.push("Raid batches or pacing wrong (v0.48: HARDER 5): " + JSON.stringify(viking));
-if (viking.loot !== 50 || viking.tier !== 4 || viking.cost2 < 1 || viking.cost50 !== 750 || viking.svg < 500 || viking.names !== 50) errors.push("Raid loot, tiers or boats wrong: " + JSON.stringify(viking));
-// v0.35: Viking Hoard. 10,000 relics with fixed rarities; spins spend tokens but boats go by tokens earned; Max and merge.
-const hoard = await page.evaluate(() => {
-  const S = SVT.state(), H = SVT.HOARD, out = {};
-  const names = new Set(); const counts = [0, 0, 0, 0, 0, 0];
-  for (let id = 0; id < H.N; id++) { names.add(SVT.relic(id).name); counts[SVT.relicRar(id)]++; }
-  out.names = names.size; out.counts = counts;
-  S.raid.tokens = 40; S.hoard = { owned: {}, spent: 0, pity: 0, serial: 0 };
-  out.spendable0 = SVT.hoardTokens(); out.boats0 = SVT.boatsUnlocked();
-  const first = SVT.hoardSpin(1); out.firstRar = first && first.rar; out.spendable1 = SVT.hoardTokens(); out.boats1 = SVT.boatsUnlocked();
-  out.max3 = SVT.hoardMaxSpins(3);
-  const many = SVT.hoardSpinMany(3); out.many = many.length; out.spendable2 = SVT.hoardTokens(); out.owned = SVT.hoardCount();
-  out.uniqueOwned = new Set(SVT.hoardOwned()).size;
-  // merge: hand over nine commons, forge one, then forge all
-  const commons = []; for (let id = 0; id < H.N && commons.length < 9; id++) if (SVT.relicRar(id) === 0 && !SVT.hoardHas(id)) commons.push(id);
-  commons.forEach((id) => { S.hoard.owned[id] = { n: ++S.hoard.serial, at: 0, stake: 0, from: "spin" }; });
-  const before = SVT.hoardCount(0);
-  const forged = SVT.hoardMerge(0); out.forgedRar = forged && forged.rar; out.commonsAfter = SVT.hoardCount(0); out.commonsBefore = before;
-  out.mergesLeft = SVT.hoardMerges().find((g) => g.rar === 0).ids.length;
-  out.noMythicMerge = SVT.hoardMerges().every((g) => g.rar < 5);
+const stickyClear = await page.evaluate(() => ({ up: !!document.querySelector(".turbo-clear"), x: !!document.querySelector("#sheet .x-btn"), home: [...document.querySelectorAll(".turbo-clear .btn")].some((b) => b.textContent.includes("Home")) }));
+if (!stickyClear.up || stickyClear.x || !stickyClear.home) errors.push("Turbo clear popup should be sticky with a Home button: " + JSON.stringify(stickyClear));
+// Turbo design: 30 levels, 1 to 10 shafts, 5 min to 1 h, prizes for every level, level 30 the biggest
+const tdesign = await page.evaluate(() => { const T = SVT.TURBO; return { n: T.STAGES, prizes: T.PRIZES.length, s1: T.shafts(1), s30: T.shafts(30), t1: T.time(1), t30: Math.round(T.time(30)), last: T.PRIZES[29].length, scales: T.SCALES.length, ok: T.PRIZES.flat().every((id) => T.token(id)), names: new Set(Array.from({ length: 30 }, (_, i) => T.stage(i + 1).name)).size }; });
+if (tdesign.n !== 30 || tdesign.prizes !== 30 || tdesign.s1 !== 1 || tdesign.s30 !== 10 || tdesign.t1 !== 300 || tdesign.t30 !== 3600 || tdesign.last < 3 || tdesign.scales !== 30 || !tdesign.ok || tdesign.names !== 30) errors.push("Turbo design wrong " + JSON.stringify(tdesign));
+// Tokens: boosts multiply lab cash (not the Turbo Mine), the strongest runs first and the others wait, a Time Warp
+// pays the lab you're in N hours of income, replays pay x2 1 h
+const tok = await page.evaluate(() => {
+  const S = SVT.state(), out = {}, L = S.labs.garage, T = S.labs.turbo, t = SVT.now();
+  S.turbo.boost = {}; S.turbo.tokens = { x2_1: 1, x6_1: 1, warp_1: 1 };
+  const lab0 = SVT.cashMult(L, t, true), tur0 = SVT.cashMult(T, t, true);
+  out.use2 = SVT.useToken("x2_1").ok; out.use6 = SVT.useToken("x6_1").ok;
+  out.ratio = +(SVT.cashMult(L, t, true) / lab0).toFixed(3); out.turboSame = SVT.cashMult(T, t, true) === tur0;
+  out.top = SVT.tokenBoost(); out.queued = SVT.tokenQueued();
+  SVT.burnBoost(3000); out.after3000 = Object.assign({}, S.turbo.boost);
+  SVT.burnBoost(1200); out.after4200 = SVT.tokenBoost();
+  out.none = SVT.useToken("x6_1").ok;
+  SVT.switchLab("turbo"); out.warpInTurbo = SVT.useToken("warp_1").ok;
+  SVT.switchLab("garage"); const c0 = L.cash, inc = SVT.rates(L).income; const w = SVT.useToken("warp_1"); out.warp = w.ok && Math.abs(L.cash - c0 - inc * 3600) < 1e-6 * (inc * 3600 + 1);
+  out.left = SVT.tokenTotal();
   return out;
 });
-console.log("hoard", JSON.stringify(hoard));
-if (hoard.names !== 10000 || hoard.counts.join() !== "5000,2800,1500,550,130,20") errors.push("Hoard catalogue wrong " + JSON.stringify(hoard));
-if (hoard.spendable0 !== 40 || hoard.spendable1 !== 39 || hoard.boats1 !== hoard.boats0 || hoard.firstRar < 2) errors.push("Hoard spin or boats wrong " + JSON.stringify(hoard));
-if (hoard.max3 !== 13 || hoard.many !== 13 || hoard.spendable2 !== 0 || hoard.owned !== 14 || hoard.uniqueOwned !== 14) errors.push("Hoard Max spins wrong " + JSON.stringify(hoard));
-if (hoard.forgedRar !== 1 || hoard.commonsAfter !== hoard.commonsBefore - 3 || hoard.mergesLeft !== hoard.commonsAfter || !hoard.noMythicMerge) errors.push("Hoard merge wrong " + JSON.stringify(hoard));
-await page.evaluate(() => { SVT.state().raid.tokens = 60; SVT.openRaid(); }); await page.waitForTimeout(200);
-await page.click(".hoard-btn"); await page.waitForTimeout(300);
-if (!(await page.locator("#hoard .vault-odds").isVisible())) errors.push("Hoard panel did not open from the Stages panel");
-await page.screenshot({ path: out + "/12b-hoard.png" });
-await page.click("#hoard .vault-stake >> nth=3"); await page.click(".hoard-spin"); await page.waitForTimeout(4500);
-await page.screenshot({ path: out + "/12c-hoard-reveal.png" });
-if (!(await page.locator("#hoard .vault-reveal .hoard-card").isVisible())) errors.push("Hoard reveal card missing");
-await page.evaluate(() => SVT.openHoard("hoard")); await page.waitForTimeout(200);
-await page.screenshot({ path: out + "/12d-hoard-collection.png" });
-if ((await page.locator("#hoard .hoard-card").count()) < 10) errors.push("Hoard collection tab shows too few relics");
-if (!(await page.locator("#hoard .hoard-merge-row").count())) errors.push("Forge rows missing from the Relics tab");
-// v0.40: token pills explain themselves; the help sheet sums to spend + spent = earned
-await page.evaluate(() => { SVT.closeHoard(); SVT.tokenHelp(); }); await page.waitForTimeout(250);
-const tokenHelp = await page.evaluate(() => { const c = [...document.querySelectorAll(".token-sum-cell b")].map((b) => parseInt(b.textContent.replace(/\D/g, ""), 10)); return { cells: c, sums: c[0] + c[1] === c[2], steps: document.querySelectorAll(".token-help .hoard-step").length, title: document.querySelector("#sheet h2").textContent }; });
-if (!tokenHelp.sums || tokenHelp.steps !== 3 || tokenHelp.title !== "Viking tokens") errors.push("Token help sheet wrong: " + JSON.stringify(tokenHelp));
-await page.screenshot({ path: out + "/12f-token-help.png" });
-await page.evaluate(() => document.querySelector("#sheet .x-btn").click());
-await page.evaluate(() => SVT.openRaid()); await page.waitForTimeout(250);
-const pill = await page.evaluate(() => { const p = document.querySelector("#sheet .token-pill"); return p ? p.tagName + "|" + p.textContent : "none"; });
-if (!/^BUTTON\|🛡 \d+ to spend · \d+ earned/.test(pill)) errors.push("Raid token pill wrong: " + pill);
-await page.evaluate(() => document.querySelector("#sheet .x-btn").click());
-// v0.36: relics equip on the longship (5 slots) and add their rarity bonus to Viking mine income; equipped relics never forge
-const ship = await page.evaluate(() => {
-  const S = SVT.state(), H = SVT.HOARD, out = {}, L = S.labs.raid;
-  S.hoard.ship = []; SVT.hoardRecalc();
-  const base = SVT.cashMult(L, SVT.now(), true); // v0.36.1: boosts multiply the cash at the warehouse
-  const ids = SVT.hoardOwned().sort((a, b) => SVT.relicRar(b) - SVT.relicRar(a));
-  out.eq = ids.slice(0, 5).map((id) => SVT.hoardEquip(id)); out.sixth = SVT.hoardEquip(ids[5]);
-  const expect = Math.min(H.MAX_BONUS, Math.round((1 + ids.slice(0, 5).reduce((a, id) => a + H.BONUS[SVT.relicRar(id)] - 1, 0)) * 100) / 100);
-  out.mult = SVT.hoardMult(); out.expect = expect; out.ratio = +(SVT.cashMult(L, SVT.now(), true) / base).toFixed(3);
-  out.labUnchanged = +(SVT.loadMult(S.labs.garage, "floor", 1) / SVT.loadMult(S.labs.garage, "floor", 1)).toFixed(3);
-  out.forgeSkipsEquipped = SVT.hoardMerges().every((g) => g.ids.every((id) => !SVT.hoardEquipped(id)));
-  SVT.hoardUnequip(ids[0]); out.afterOff = SVT.hoardMult();
-  S.hoard.ship = []; out.best = SVT.hoardBest(); out.bestMult = SVT.hoardMult(); out.bestN = SVT.hoardShip().length;
-  return out;
-});
-console.log("ship", JSON.stringify(ship));
-if (ship.eq.some((x) => !x) || ship.sixth || ship.mult !== ship.expect || Math.abs(ship.ratio - ship.mult) > 1e-6 || !ship.forgeSkipsEquipped) errors.push("Longship equip or bonus wrong " + JSON.stringify(ship));
-if (!(ship.afterOff < ship.mult) || !ship.best || ship.bestMult !== ship.expect || ship.bestN !== 5) errors.push("Longship take-off or Best 5 wrong " + JSON.stringify(ship));
-await page.evaluate(() => SVT.openHoard("hoard")); await page.waitForTimeout(200);
-const eqBtns = await page.locator("#hoard .hoard-equip").count(), offBtns = await page.locator("#hoard .hoard-equip.off").count();
-if (eqBtns < 10 || offBtns !== 5) errors.push("Relic cards missing Equip / Take off buttons: " + eqBtns + "/" + offBtns);
-await page.evaluate(() => SVT.openHoard("ship")); await page.waitForTimeout(200);
-await page.screenshot({ path: out + "/12e-hoard-ship.png" });
-if ((await page.locator("#hoard .hoard-card.onship").count()) !== 5) errors.push("Longship tab does not show the 5 equipped relics");
-if (!(await page.locator("#hoard .hoard-steps").isVisible())) errors.push("Hoard steps explainer missing");
-await page.evaluate(() => { SVT.closeHoard(); SVT.showRaidClear(1, { tokens: 1 }); });
-await page.click("text=Raid stage 2");
+console.log("tokens", JSON.stringify(tok));
+if (!tok.use2 || !tok.use6 || tok.ratio !== 6 || !tok.turboSame || tok.top.mult !== 6 || tok.queued !== 7200) errors.push("Token boosts wrong " + JSON.stringify(tok));
+if (tok.after3000[6] !== 600 || tok.after3000[2] !== 3600 || tok.after4200.mult !== 2 || Math.abs(tok.after4200.left - 3000) > 1e-6 || tok.none || tok.warpInTurbo || !tok.warp || tok.left !== 0) errors.push("Token queue or Time Warp wrong " + JSON.stringify(tok));
+await page.evaluate(() => { SVT.closeSheet && SVT.closeSheet(); SVT.state().turbo.tokens = { x4_4: 2, warp_8: 1 }; SVT.openTokens(); }); await page.waitForTimeout(250);
+await page.screenshot({ path: out + "/12b-tokens.png" });
+const tsheet = await page.evaluate(() => ({ rows: document.querySelectorAll("#sheet .token-row2").length, run: document.querySelector("#sheet .token-run").textContent }));
+if (tsheet.rows !== 2 || !/×2 cash in every lab/.test(tsheet.run)) errors.push("Tokens sheet wrong " + JSON.stringify(tsheet));
+await page.click("#sheet .token-row2.boost .btn"); await page.waitForTimeout(250);
+if ((await page.evaluate(() => SVT.tokenCount("x4_4") + "|" + SVT.tokenBoost().mult)) !== "1|4") errors.push("Tokens sheet Use button did not apply the boost");
+await page.evaluate(() => { SVT.state().turbo.boost = {}; SVT.switchLab("turbo"); SVT.showTurboClear(1, { prize: ["x2_1"], first: true }); });
+await page.click("text=Level 2:");
 await page.waitForTimeout(300);
-if ((await page.evaluate(() => SVT.lab().stage)) !== 2) errors.push("Stage 2 did not open after clearing");
+if ((await page.evaluate(() => SVT.lab().stage)) !== 2) errors.push("Level 2 did not open after clearing");
 // v0.46.1: Max all spends until nothing more is affordable (user: "max as much as it can until I have no money left")
 const saveChk = await page.evaluate(() => {
   const L = SVT.lab(); L.floors[0].lvl = 40; L.freight.lvl = 10; L.commercial.lvl = 10;
@@ -653,7 +592,8 @@ const errChk = await page.evaluate(async () => {
 console.log("errors caught", JSON.stringify(errChk));
 if (!errChk.err || !errChk.shown || !errChk.still) errors.push("Lab step errors not caught or shown (v0.46.3): " + JSON.stringify(errChk));
 await page.evaluate(() => { SVT.lastError = null; });
-// v0.41: Unlock max opens shafts while the cash lasts (stage 2 has one more shaft to open), and stops at the last one
+// v0.41: Unlock max opens shafts while the cash lasts (Turbo level 4 has one more shaft to open), and stops at the last one
+await page.evaluate(() => { const S = SVT.state(); S.turbo.cleared = Math.max(S.turbo.cleared, 3); SVT.startTurbo(4); }); await page.waitForTimeout(300);
 const unlock = await page.evaluate(() => {
   const L = SVT.lab(), btn = !!document.querySelector(".btn.unlock-max");
   L.cash = 1e12;
@@ -682,8 +622,8 @@ const backdrop = await page.evaluate(() => {
   return !document.getElementById("sheet");
 });
 if (!backdrop) errors.push("Backdrop pointer tap did not close the Level panel");
-// the sticky raid popup must ignore it
-await page.evaluate(() => SVT.showRaidClear(1, { tokens: 1 }));
+// the sticky Turbo clear popup must ignore it
+await page.evaluate(() => SVT.showTurboClear(1, { prize: ["x2_1"] }));
 await page.waitForTimeout(100);
 const stickyStays = await page.evaluate(() => {
   const s = document.getElementById("sheet");
@@ -691,14 +631,14 @@ const stickyStays = await page.evaluate(() => {
   s.dispatchEvent(ev("pointerdown")); s.dispatchEvent(ev("pointerup"));
   return !!document.getElementById("sheet");
 });
-if (!stickyStays) errors.push("Sticky raid popup closed on a backdrop pointer tap");
+if (!stickyStays) errors.push("Sticky Turbo popup closed on a backdrop pointer tap");
 await page.click("#sheet button:has-text('Home')"); await page.waitForTimeout(200);
 await page.evaluate(() => SVT.setView("lab"));
 // save + reload restores, and the game reopens on the home screen
 await page.evaluate(() => SVT.save());
 await page.reload(); await page.waitForTimeout(400);
 await page.screenshot({ path: out + "/14-home.png" });
-// v0.37: six bubbles (Map, Viking Raid, Hoard, Rush, Bug Hunt, Vault) plus Play and Settings
+// v0.37: six bubbles (v0.59.0: Map, Turbo Mine, Tokens, Rush, Bug Hunt, Vault) plus Play and Settings
 const tiles = await page.locator(".bubble, .play-btn, .gear-btn").count();
 console.log("home tiles", tiles);
 // v0.53: seventh bubble, Heroes (Headhunter Slots)
@@ -719,7 +659,10 @@ for (let i = 0; i < 40; i++) {
   const dir = await page.evaluate(() => { const p = document.querySelector(".rush-part.next"); return p && p.dataset.dir; });
   if (dir && i < 36) await page.keyboard.press(keyFor[dir]);
 }
-const run = await page.evaluate(() => ({ score: SVT.rushGame().score, lives: SVT.rushGame().lives }));
+const run = await page.evaluate(() => ({ score: SVT.rushGame().score, over: SVT.rushGame().over, lives: SVT.rushGame().lives }));
+// v0.59.0: no lives, a fixed number of parts that all fit in the run, and the top tier within reach
+const rushPlan = await page.evaluate(() => { const R = SVT.B.RUSH, top = R.TIERS[R.TIERS.length - 1].score; return { lives: R.LIVES, secs: R.SECONDS, lastIn: SVT.rushSpawnAt(R.PARTS - 1) + 1.2 < R.SECONDS, first: SVT.rushSpawnAt(0), share: top / R.PARTS }; });
+if (rushPlan.lives !== undefined || rushPlan.secs > 30 || !rushPlan.lastIn || !(rushPlan.share <= 0.9) || run.over || run.lives !== undefined) errors.push("Rush: lives, length or part plan wrong (v0.59.0) " + JSON.stringify({ rushPlan, run }));
 console.log("rush run", JSON.stringify(run));
 if (!(run.score >= 3)) errors.push("Rush: sorting with the keys did not score");
 // v0.36.1: a bin sorts on pointerdown (no click needed), and a falling part never catches the pointer
@@ -737,11 +680,11 @@ await page.evaluate(() => SVT.rushGame().end()); await page.waitForTimeout(700);
 await page.screenshot({ path: out + "/17-rush-result.png" });
 if (!(await page.locator(".rush-big").isVisible())) errors.push("Rush results screen missing");
 const boost = await page.evaluate(() => {
-  const S = SVT.state(), L = S.labs.arcade, before = SVT.rates(L).income, raidBefore = S.labs.raid ? SVT.cashMult(S.labs.raid, SVT.now(), true) : 0;
+  const S = SVT.state(), L = S.labs.arcade, before = SVT.rates(L).income, raidBefore = S.labs.turbo ? SVT.cashMult(S.labs.turbo, SVT.now(), true) : 0;
   const wait = SVT.rushWait();
   S.rush.next = 0;
   const r = SVT.finishRush(65);
-  return { wait, applied: r.applied, mult: SVT.rushMult(), ratio: SVT.rates(L).income / before, raidBoost: !S.labs.raid || Math.abs(SVT.cashMult(S.labs.raid, SVT.now(), true) / raidBefore - 5) < 1e-6, loadsStay: SVT.loadMult(L, "floor", 1) === 1, again: SVT.finishRush(20).applied };
+  return { wait, applied: r.applied, mult: SVT.rushMult(), ratio: SVT.rates(L).income / before, raidBoost: !S.labs.turbo || Math.abs(SVT.cashMult(S.labs.turbo, SVT.now(), true) / raidBefore - 5) < 1e-6, loadsStay: SVT.loadMult(L, "floor", 1) === 1, again: SVT.finishRush(20).applied };
 });
 console.log("rush boost", JSON.stringify(boost));
 await page.evaluate(() => SVT.setView("lab")); await page.waitForTimeout(300);
@@ -754,7 +697,7 @@ await page.screenshot({ path: out + "/18-home-boosted.png" });
 // v0.37: Bug Hunt, the second mini game: home bubble, a run tapped on pointerdown, results, a boost that stacks with Rush
 await page.evaluate(() => SVT.setView("home")); await page.waitForTimeout(200);
 const homeBubbles = await page.evaluate(() => [...document.querySelectorAll(".bubble")].map((b) => b.getAttribute("aria-label")).join(","));
-if (homeBubbles !== "Map,Viking Raid,Hoard,Heroes,Rush,Bug Hunt,Vault") errors.push("Home bubbles wrong: " + homeBubbles);
+if (homeBubbles !== "Map,Turbo Mine,Tokens,Heroes,Rush,Bug Hunt,Vault") errors.push("Home bubbles wrong: " + homeBubbles);
 await page.click(".bubble.b-bugs", { force: true }); await page.waitForTimeout(300);
 await page.screenshot({ path: out + "/21-bugs-start.png" });
 await page.click(".bugs-play");
@@ -769,13 +712,31 @@ for (let i = 0; i < 40; i++) {
     return 1;
   });
 }
-const bugRun = await page.evaluate(() => ({ score: SVT.bugsGame().score, lives: SVT.bugsGame().lives }));
+const bugRun = await page.evaluate(() => ({ score: SVT.bugsGame().score, lives: SVT.bugsGame().lives, over: SVT.bugsGame().over }));
 console.log("bug run", JSON.stringify(bugRun), "taps", bugTaps);
-if (!(bugRun.score >= 3) || bugRun.score !== bugTaps || bugRun.lives !== 3) errors.push("Bug Hunt: tapping bugs on pointerdown did not score cleanly: " + JSON.stringify(bugRun) + " taps " + bugTaps);
+if (!(bugRun.score >= 3) || bugRun.score !== bugTaps || bugRun.lives !== undefined || bugRun.over) errors.push("Bug Hunt: tapping bugs on pointerdown did not score cleanly: " + JSON.stringify(bugRun) + " taps " + bugTaps);
+// v0.59.0: a whole hunt with misses and a gem tap: it runs to the end, and a player who taps every bug gets all
+// B.BUGS.BUGS of them, so the top tier is always reachable
 await page.evaluate(() => SVT.bugsGame().end()); await page.waitForTimeout(700);
+await page.evaluate(() => { const S = SVT.state(); S.bugs.next = 0; SVT.closeBugs(); SVT.openBugs(); }); await page.waitForTimeout(200);
+await page.click(".bugs-play");
+const fullHunt = await page.evaluate(() => new Promise((res) => {
+  const t0 = performance.now(); let gemTapped = false, skipped = 0;
+  const iv = setInterval(() => {
+    const g = SVT.bugsGame();
+    if (!g || g.over) { clearInterval(iv); return res({ score: g ? g.score : -1, missed: g ? g.missed : -1, secs: +((performance.now() - t0) / 1000).toFixed(1), gemTapped, skipped, ended: !!(g && g.ended) }); }
+    document.querySelectorAll(".bug-tile.has-bug").forEach((t, k) => { if (skipped < 2 && k === 0 && g.t > 3) { skipped++; return; } t.dispatchEvent(new PointerEvent("pointerdown", { isPrimary: true, button: 0, bubbles: true, cancelable: true })); });
+    const gem = document.querySelector(".bug-tile.has-gem"); if (gem && !gemTapped && g.t > 5) { gemTapped = true; gem.dispatchEvent(new PointerEvent("pointerdown", { isPrimary: true, button: 0, bubbles: true, cancelable: true })); }
+  }, 60);
+}));
+console.log("full hunt", JSON.stringify(fullHunt));
+const B_BUGS = await page.evaluate(() => SVT.B.BUGS);
+if (!fullHunt.ended || !fullHunt.gemTapped || fullHunt.secs < B_BUGS.SECONDS - 2.5 || fullHunt.score < B_BUGS.BUGS - 3 || fullHunt.score < B_BUGS.TIERS[B_BUGS.TIERS.length - 1].score) errors.push("Bug Hunt does not run to the end or its top tier is out of reach (v0.59.0) " + JSON.stringify(fullHunt));
+await page.waitForTimeout(700);
 await page.screenshot({ path: out + "/23-bugs-result.png" });
 if (!(await page.locator("#bugs .rush-big").isVisible())) errors.push("Bug Hunt results screen missing");
 const bugBoost = await page.evaluate(() => {
+  const S0 = SVT.state(); S0.bugs.until = 0; S0.bugs.mult = 1; // the full hunt above may have won a boost already
   const S = SVT.state(), L = S.labs.arcade, before = SVT.boostMult(L, SVT.now()), rush = SVT.rushMult();
   S.bugs.next = 0;
   const r = SVT.finishBugs(36);
@@ -851,9 +812,9 @@ if (icons.n !== 3900 || icons.bad || icons.mapped !== 3900 || icons.distinct !==
 const maskOk = await page.evaluate(() => [...document.querySelectorAll(".worn .vault-art-ic")].every((el) => (getComputedStyle(el).webkitMaskImage || getComputedStyle(el).maskImage || "").includes("svg")));
 if (!maskOk) errors.push("Vault: item pictures are not drawn as icon masks");
 await page.screenshot({ path: out + "/19-home-worn.png" });
-// v0.34.1: the Viking Raid bubble is on top of Chip's boat, so a tap on its icon reaches it (user: it opened the boats)
-const raidHit = await page.evaluate(() => { const b = document.querySelector(".bubble.b-raid"), r = b.getBoundingClientRect(), el = document.elementFromPoint(r.left + r.width * 0.8, r.top + r.height / 2); return { hit: !!el && b.contains(el), on: el && (el.className.baseVal || el.className || el.tagName) }; });
-if (!raidHit.hit) errors.push("Viking Raid bubble is covered on its right side by " + raidHit.on);
+// v0.34.1: the side bubbles sit on top of Chip and his items, so a tap on their right side reaches them
+const raidHit = await page.evaluate(() => { const b = document.querySelector(".bubble.b-turbo"), r = b.getBoundingClientRect(), el = document.elementFromPoint(r.left + r.width * 0.8, r.top + r.height / 2); return { hit: !!el && b.contains(el), on: el && (el.className.baseVal || el.className || el.tagName) }; });
+if (!raidHit.hit) errors.push("Turbo Mine bubble is covered on its right side by " + raidHit.on);
 await page.click(".bubble.b-vault", { force: true }); await page.waitForTimeout(300);
 await page.screenshot({ path: out + "/20-vault.png" });
 if (!(await page.locator(".vault-odds").isVisible())) errors.push("Vault: odds table not shown");
@@ -916,7 +877,7 @@ const bonus = await page.evaluate(() => {
   out.ratio = SVT.rates(L).income / (SVT.B.floorOutput(1, L.floors[0].lvl) * SVT.prestigeMult(L) * 0 + 1); // placeholder
   const base = (() => { const m = SVT.vaultMult(); v.show = {}; SVT.vaultRecalc(); const r = SVT.rates(L).income; SVT.vaultWear("hand_l", strong[0].id); SVT.vaultWear("hand_r", strong[1].id); return r; })();
   out.ratio = SVT.rates(L).income / base;
-  out.raidSame = !S.labs.raid || (() => { const R = S.labs.raid, m = SVT.vaultMult(), a = SVT.cashMult(R, SVT.now(), true); v.show = {}; SVT.vaultRecalc(); const b = SVT.cashMult(R, SVT.now(), true); SVT.vaultWear("hand_l", strong[0].id); SVT.vaultWear("hand_r", strong[1].id); return Math.abs(a / b - m) < 1e-6; })(); // v0.33: worn bonuses count in the raid too
+  out.raidSame = !S.labs.turbo || (() => { const R = S.labs.turbo, m = SVT.vaultMult(), a = SVT.cashMult(R, SVT.now(), true); v.show = {}; SVT.vaultRecalc(); const b = SVT.cashMult(R, SVT.now(), true); SVT.vaultWear("hand_l", strong[0].id); SVT.vaultWear("hand_r", strong[1].id); return Math.abs(a / b - m) < 1e-6; })(); // worn bonuses count in the Turbo Mine too
   // v0.45: no cap: every worn x1.5 item adds 0.5 (six make x4, nine make x5.5)
   const big = v.items.filter((x) => x.rar >= 4).slice(0, 6); big.forEach((x) => { x.boost = 1.5; });
   v.show = {}; SVT.vaultSlots().forEach((sl, i) => { if (big[i]) { const fit = v.items.find((x) => x.boost === 1.5 && !SVT.vaultSlotOf(x.id) && SVT.vaultFits(x, sl.id)); if (fit) SVT.vaultWear(sl.id, fit.id); } });
@@ -1057,57 +1018,34 @@ await page.evaluate(() => SVT.closeVault());
 const overscroll = await page.evaluate(() => getComputedStyle(document.documentElement).overscrollBehaviorY + "|" + getComputedStyle(document.body).overscrollBehaviorY);
 console.log("overscroll", overscroll);
 if (overscroll !== "none|none") errors.push("Pull-to-refresh not disabled on html/body: " + overscroll);
-// v0.42: Reset Viking mine only. Two taps on the Raid panel button; Viking stages, tokens and the Hoard start over,
-// the labs and the Vault stay. Viking hires cost the same as lab hires, and every Viking stage is shafts 100, hubs 500.
+// v0.59.0: Turbo Mine hubs only go as far as the shafts need (SVT.hubGate, from Viking Raid v0.53.7): the gate is the
+// level that carries HUB_GATE x what the open shafts dig, and a max-level lift and warehouse carry all the level's maxed
+// shafts with HUB_SPARE to spare. Turbo hires cost the same as lab hires. No Viking anything is left.
 const vpre = await page.evaluate(() => {
-  const S = SVT.state();
-  if (!S.raid.cleared) S.raid.cleared = 3;
-  S.raid.tokens = Math.max(S.raid.tokens || 0, 5); S.hoard.spent = 1;
-  if (!S.labs.raid) SVT.startRaid(1);
-  const R = SVT.RAID, caps = [[1, 100], [25, 300], [50, 500], [51, 100], [250, 500]].every(([s, h]) => R.stage(s).max.floor === 100 && R.stage(s).max.freight === h && R.stage(s).max.commercial === h);
-  // v0.46: the hubs can only go as far as the shafts need. v0.53.7: the gate is the level that carries HUB_GATE x what
-  // the open shafts dig, and a max-level lift and warehouse carry all the stage's maxed shafts with HUB_SPARE to spare.
-  const gl = SVT.newLab("raid"); gl.stage = 25; gl.floors[0].lvl = 1; const g1 = SVT.hubGate(gl, "freight");
-  gl.floors[0].lvl = 50; const gHalf = SVT.hubGate(gl, "freight");
-  for (let i = 1; i < 25; i++) gl.floors.push({ lvl: 100 }); gl.floors[0].lvl = 100; const g2 = SVT.hubGate(gl, "freight"), g2c = SVT.hubGate(gl, "commercial");
-  const B = SVT.B, st = R.stage(25), dig = gl.floors.reduce((a, f, i) => a + B.floorOutput(i + 1, 100) * Math.pow(R.valueStep(25) / 6, i), 0);
-  const spare = [B.freightCap(300, 25, st.hubK) / dig, B.commercialCap(300, st.hubK) / dig].map((x) => +x.toFixed(3));
-  const cap = (L) => B.freightCap(L, 1, st.hubK); gl.floors.length = 1; gl.floors[0].lvl = 50;
-  const atGate = cap(gHalf) >= R.HUB_GATE * B.floorOutput(1, 50) && cap(gHalf - 1) < R.HUB_GATE * B.floorOutput(1, 50);
-  const gateOk = g1 === 10 && g2 === 300 && g2c === 300 && gHalf > 10 && gHalf < 300 && atGate && spare.every((x) => Math.abs(x - R.HUB_SPARE) < 1e-3) && SVT.maxLevel(gl, "freight") === gHalf && SVT.maxLevel(gl, "floor") === 100;
-  const g3 = gHalf;
-  const rl = S.labs.raid, hireSame = SVT.hireCost(rl, "floor") === SVT.B.hireCost("floor", rl.hires.floor);
-  const step = [R.shaftStep(1), R.shaftStep(250)], bad = [R.stage(51).omens.length, R.stage(250).omens.length];
-  // v0.43: Viking Raid managers have Norse names and Viking portraits
-  SVT.switchLab("raid"); SVT.setView("lab"); rl.cash = 1e12;
-  const vm = SVT.hire("floor"); SVT.assign(vm.id, "floor", 1); SVT.render();
-  const vik = { norse: SVT.VIKING_NAMES.includes(vm.name), portraits: document.querySelectorAll(".seat .av.viking").length };
-  return { caps: caps && gateOk, gate: [g1, g2, g3, spare, atGate], hireSame, step, bad, vik, garage: S.labs.garage.lifetime, vault: S.vault.items.length };
+  const S = SVT.state(), T = SVT.TURBO, B = SVT.B;
+  const gl = SVT.newLab("turbo"); gl.stage = 30; const st = T.stage(30), M = st.max; gl.floors[0].lvl = 1; const g1 = SVT.hubGate(gl, "freight");
+  gl.floors[0].lvl = 40; const gHalf = SVT.hubGate(gl, "freight");
+  for (let i = 1; i < st.floors; i++) gl.floors.push({ lvl: M.floor }); gl.floors[0].lvl = M.floor; const g2 = SVT.hubGate(gl, "freight"), g2c = SVT.hubGate(gl, "commercial");
+  const dig = gl.floors.reduce((a, f, i) => a + B.floorOutput(i + 1, M.floor) * Math.pow(T.valueStep(30) / 6, i), 0);
+  const spare = [B.freightCap(M.freight, st.floors, st.hubK) / dig, B.commercialCap(M.commercial, st.hubK) / dig].map((x) => +x.toFixed(3));
+  const cap = (L) => B.freightCap(L, 1, st.hubK); gl.floors.length = 1; gl.floors[0].lvl = 40;
+  const atGate = cap(gHalf) >= T.HUB_GATE * B.floorOutput(1, 40) && cap(gHalf - 1) < T.HUB_GATE * B.floorOutput(1, 40);
+  const gateOk = g1 === 10 && g2 === M.freight && g2c === M.commercial && gHalf > 10 && gHalf < M.freight && atGate && spare.every((x) => Math.abs(x - T.HUB_SPARE) < 1e-3) && SVT.maxLevel(gl, "freight") === gHalf && SVT.maxLevel(gl, "floor") === M.floor;
+  const rl = S.labs.turbo, hireSame = SVT.hireCost(rl, "floor") === SVT.B.hireCost("floor", rl.hires.floor);
+  const gone = { raid: !!SVT.RAID, hoard: !!SVT.HOARD || !!SVT.openHoard, boats: !!SVT.BOATS, names: !!SVT.VIKING_NAMES, state: !!(S.raid || S.hoard || S.labs.raid) };
+  return { gateOk, gate: [g1, gHalf, g2, spare, atGate], hireSame, gone };
 });
-if (!vpre.vik.norse || !(vpre.vik.portraits >= 1)) errors.push("Viking managers are not drawn as Vikings (v0.43): " + JSON.stringify(vpre.vik));
-await page.evaluate(() => { SVT.closeVault && SVT.closeVault(); SVT.openRaid(); }); await page.waitForTimeout(250);
-await page.click("#sheet .raid-reset");
-const armedTxt = await page.locator("#sheet .raid-reset").textContent();
-await page.click("#sheet .raid-reset"); await page.waitForTimeout(250);
-const vpost = await page.evaluate(() => { const S = SVT.state(); return { cleared: S.raid.cleared, tokens: SVT.vikingTokens(), spent: S.hoard.spent, relics: Object.keys(S.hoard.owned).length, raidLab: !!S.labs.raid, active: S.activeLab, garage: S.labs.garage.lifetime, vault: S.vault.items.length, boats: SVT.boatsUnlocked() }; });
-const labVikings = await page.evaluate(() => { SVT.setView("lab"); const LL = SVT.lab(); LL.cash = Math.max(LL.cash, 1e9); if (!SVT.mgrOf(LL, "freight", 0)) { const hm = SVT.hire("freight"); SVT.assign(hm.id, "freight", 0); } SVT.render(); const id = SVT.lab().id, look = SVT.MANAGER_LOOKS[id];
-  return { id, av: document.querySelectorAll(".av").length, vik: document.querySelectorAll(".av.viking").length, themed: document.querySelectorAll(".av.themed.h-" + (look && look[0])).length }; });
-if (labVikings.vik !== 0) errors.push("Lab managers are drawn as Vikings: " + JSON.stringify(labVikings));
-if (!(labVikings.av > 0) || labVikings.themed !== labVikings.av) errors.push("Lab managers do not wear their lab's theme (v0.44): " + JSON.stringify(labVikings));
-// v0.44: every lab has its own look (hat style + colours + badge), and a raid manager is a Viking, not themed
 const looks = await page.evaluate(() => {
   const L = SVT.MANAGER_LOOKS, ids = SVT.LABS.map((l) => l.id), m = { name: "Test", rank: "rare" };
-  const sig = ids.map((id) => (L[id] || []).join("|")), raid = SVT.avatarEl(m, "raid");
-  return { missing: ids.filter((id) => !L[id]), unique: new Set(sig).size === ids.length, styles: new Set(ids.map((id) => L[id] && L[id][0])).size,
-    cls: SVT.avatarEl(m, "space").className, raid: raid.className };
+  const sig = ids.map((id) => (L[id] || []).join("|"));
+  return { missing: ids.filter((id) => !L[id]), unique: new Set(sig).size === ids.length, styles: new Set(ids.map((id) => L[id] && L[id][0])).size, cls: SVT.avatarEl(m, "space").className, turbo: SVT.avatarEl(m, "turbo").className };
 });
-if (looks.missing.length || !looks.unique || looks.styles < 10 || !/themed h-bubble/.test(looks.cls) || !/viking/.test(looks.raid) || /themed/.test(looks.raid)) errors.push("Themed manager looks wrong (v0.44): " + JSON.stringify(looks));
-await page.evaluate(() => SVT.openSettings && SVT.openSettings()); await page.waitForTimeout(200);
-const settingsBtn = await page.locator("#sheet .raid-reset").count();
-console.log("viking reset", JSON.stringify({ vpre, armedTxt, vpost, settingsBtn }));
-if (!vpre.caps || !vpre.hireSame || !(vpre.step[0] === 1.3 && Math.abs(vpre.step[1] - 1.5) < 1e-9) || vpre.bad[0] < 3 || vpre.bad[1] !== 4) errors.push("Viking caps, hire price, shaft step or omens wrong (v0.42): " + JSON.stringify(vpre));
-if (!/Tap again/.test(armedTxt) || vpost.cleared !== 0 || vpost.tokens !== 0 || vpost.spent !== 0 || vpost.relics !== 0 || vpost.raidLab || vpost.active === "raid" || vpost.garage !== vpre.garage || vpost.vault !== vpre.vault || vpost.boats !== 1) errors.push("Reset Viking mine only wrong (v0.42): " + JSON.stringify(vpost));
-if (typeof settingsBtn === "number" && settingsBtn !== 1) errors.push("Settings has no Reset Viking mine only button");
+if (looks.missing.length || !looks.unique || looks.styles < 10 || !/themed h-bubble/.test(looks.cls) || /viking/.test(looks.turbo)) errors.push("Themed manager looks wrong (v0.44): " + JSON.stringify(looks));
+await page.evaluate(() => { SVT.closeVault && SVT.closeVault(); SVT.openSettings && SVT.openSettings(); }); await page.waitForTimeout(200);
+const settingsTxt = await page.locator("#sheet").innerText();
+console.log("turbo gate", JSON.stringify(vpre));
+if (!vpre.gateOk || !vpre.hireSame) errors.push("Turbo hub gate or hire price wrong: " + JSON.stringify(vpre));
+if (Object.values(vpre.gone).some(Boolean) || /Viking/i.test(settingsTxt)) errors.push("Viking leftovers: " + JSON.stringify(vpre.gone));
 // v0.42.2: with a panel open, a toast never covers the cash pill
 await page.evaluate(() => { SVT.closeSheet && SVT.closeSheet(); SVT.setView("lab"); }); await page.waitForTimeout(300);
 await page.evaluate(() => document.querySelector(".lvl-btn").click()); await page.waitForTimeout(300);
@@ -1129,7 +1067,7 @@ const randomLab = await page.evaluate(() => {
   const got = SVT.vaultRollMany(SVT.VAULT_ANY, 1, 40), labs = {};
   got.forEach((it) => { labs[it.lab] = (labs[it.lab] || 0) + 1; });
   v.items.splice(keep.items); v.coins = keep.coins; v.wild = keep.wild; SVT.vaultRecalc();
-  return { rolled: got.length, open: Object.keys(S.labs).filter((id) => id !== "raid").length, labs };
+  return { rolled: got.length, open: Object.keys(S.labs).filter((id) => id !== "turbo").length, labs };
 });
 console.log("random lab", JSON.stringify(randomLab));
 if (randomLab.rolled !== 40 || (randomLab.open > 1 && Object.keys(randomLab.labs).length < 2)) errors.push("Vault: random lab always picks the same lab " + JSON.stringify(randomLab));
