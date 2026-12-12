@@ -2,15 +2,15 @@
 // AREA (floor, lift, warehouse or wild) x RARITY x POWER (a superhero-style cheat for 30 s to 3 min, set by the area)
 // x PERK (always on while seated) x STARS (1-5, a quality roll inside the rarity) x FACE. Spins cost Hero coins; a
 // pricier spin has better rarity odds. Super managers are kept for good (across funding rounds and labs), sit in a
-// seat in place of a normal manager, and three of one rarity merge into one random super manager of the next rarity,
-// up to Ascended. Settings has the "money" cheat code (+5,000 Hero coins, no limit).
+// seat in place of a normal manager, and three of one rarity and one power merge into one super manager of the next
+// rarity with that same power, up to Ascended. Settings has the "money" cheat code (+5,000 Hero coins, no limit).
 window.SVT = window.SVT || {};
 
 (function () {
   // User (2026-11-20): nothing above Ascended ("too many"), so super managers stop at Ascended (index 10).
   const B = SVT.B, RAR = B.VAULT.RARITIES.slice(0, 11), ROLLED = 6;
   const SUPER = {
-    START_COINS: 500, ROUND_COINS: 25, IPO_COINS: 100, RAID_COINS: 10, CHEAT: "money", CHEAT_COINS: 5000,
+    START_COINS: 500, ROUND_COINS: 25, IPO_COINS: 100, TURBO_COINS: 10, CHEAT: "money", CHEAT_COINS: 5000,
     // Cheat codes typed in Settings, no limit. v0.54.2 (user): "grand" gives 100,000.
     CHEATS: { money: 5000, grand: 100000 },
     // v0.57.1 (user: "I want a cheat for tech vault coins, 1000 coins code tech"): wild Tech Vault coins, no limit.
@@ -75,7 +75,7 @@ window.SVT = window.SVT || {};
     { id: "chain", icon: "⛓️", name: "Chain Reaction", p: () => ({ chain: 1 }), text: () => "its power also fires every ready manager in the lab" },
     { id: "coffee", icon: "🫖", name: "Coffee Addict", p: (g) => ({ longer: 0.15 * g }), text: (p) => "its power lasts +" + pctT(p.longer) + " longer" },
     { id: "lucky", icon: "🍀", name: "Lucky Break", p: (g) => ({ lucky: Math.min(0.5, 0.06 * g) }), text: (p) => pctT(p.lucky) + " chance of no rest after its power" },
-    { id: "viking", icon: "🪓", name: "Viking Blood", p: () => ({ viking: 1 }), text: () => "power twice as strong in Viking Raid" },
+    { id: "viking", icon: "⚡", name: "Turbo Charged", p: () => ({ viking: 1 }), text: () => "power twice as strong in the Turbo Mine" }, // v0.59.0: was Viking Blood (id kept for saves)
     { id: "headhunter", icon: "🕵️", name: "Headhunter", p: (g) => ({ coins: Math.round(5 * g) }), text: (p) => "+" + p.coins + " Hero coins every funding round of its lab" },
     { id: "gamer", icon: "🎮", name: "Gamer", p: (g) => ({ gamer: 0.1 * g }), text: (p) => "Rush and Bug Hunt boosts +" + pctT(p.gamer) + " in its lab" },
     { id: "nightowl", icon: "🌙", name: "Night Owl", p: (g) => ({ offline: 0.1 * g }), text: (p) => "+" + pctT(p.offline) + " offline earnings in its lab" },
@@ -109,7 +109,7 @@ window.SVT = window.SVT || {};
   // The ability-like description the game's manager code reads (kind "special", see SVT.activeAbility). Cached.
   const cache = new Map();
   SVT.superDef = (m) => {
-    const raid = !!(m.at && m.at.lab === "raid");
+    const raid = !!(m.at && m.at.lab === "turbo");
     const key = m.id + "|" + m.rar + "|" + m.stars + "|" + m.power + "|" + m.perk + "|" + m.area + "|" + raid;
     const hit = cache.get(m.id);
     if (hit && hit.key === key) return hit.def;
@@ -182,7 +182,7 @@ window.SVT = window.SVT || {};
   };
   SVT.superWhere = (m) => {
     if (!m.at) return null;
-    const d = m.at.lab === "raid" ? { name: "Viking Raid" } : SVT.labDef(m.at.lab);
+    const d = m.at.lab === "turbo" ? { name: "Turbo Mine" } : SVT.labDef(m.at.lab);
     return (d ? d.name : m.at.lab) + " · " + SVT.slotName(m.at.key);
   };
   // Coins every funding round (and the IPO), plus Headhunter perks seated in that lab.
@@ -271,24 +271,37 @@ window.SVT = window.SVT || {};
   };
 
   // ---------- merge ----------
-  // Three unseated super managers of one rarity become one random super manager of the next rarity.
+  // v0.59.0 (user: "only allow the same type of manager skill to be combined, I keep merging and losing the skills
+  // that I enjoyed the most"): three unseated super managers of one rarity AND one power merge into one super manager
+  // of the next rarity with that same power (same area), keeping the perk and face of the best of the three.
+  const groupKey = (m) => m.area + ":" + m.power;
   SVT.superMergeable = () => {
-    const out = [];
-    for (let r = 0; r < RAR.length - 1; r++) { const ids = SVT.superList().filter((m) => m.rar === r && !m.at).sort((a, b) => a.stars - b.stars).map((m) => m.id); if (ids.length >= 3) out.push({ rar: r, ids }); }
+    const out = [], free = SVT.superList().filter((m) => !m.at);
+    for (let r = 0; r < RAR.length - 1; r++) {
+      const by = new Map();
+      free.filter((m) => m.rar === r).forEach((m) => { const k = groupKey(m); if (!by.has(k)) by.set(k, []); by.get(k).push(m); });
+      by.forEach((ms, key) => {
+        if (ms.length < 3) return;
+        ms.sort((a, b) => a.stars - b.stars);
+        const p = powerOf(ms[0]);
+        out.push({ rar: r, key, area: ms[0].area, power: ms[0].power, icon: p.icon, name: p.name, ids: ms.map((m) => m.id) });
+      });
+    }
     return out;
   };
-  SVT.superMerge = (rar) => {
-    const z = st(), g = SVT.superMergeable().find((x) => x.rar === rar);
+  SVT.superMerge = (rar, key) => {
+    const z = st(), g = SVT.superMergeable().find((x) => x.rar === rar && (!key || x.key === key));
     if (!g) return null;
-    g.ids.slice(0, 3).forEach((id) => { delete z.list[id]; cache.delete(id); });
-    const m = newSuper(rar + 1);
+    const used = g.ids.slice(0, 3).map((id) => z.list[id]), best = used.slice().sort((a, b) => b.stars - a.stars)[0];
+    used.forEach((u) => { delete z.list[u.id]; cache.delete(u.id); });
+    const m = newSuper(rar + 1, { area: g.area, power: g.power, perk: best.perk, face: best.face });
     m.merged = true;
     SVT.save();
     return m;
   };
   SVT.superMergeAll = () => {
     const out = [];
-    for (let guard = 0; guard < 500; guard++) { const g = SVT.superMergeable()[0]; if (!g) break; out.push(SVT.superMerge(g.rar)); }
+    for (let guard = 0; guard < 500; guard++) { const g = SVT.superMergeable()[0]; if (!g) break; out.push(SVT.superMerge(g.rar, g.key)); }
     return out.filter(Boolean);
   };
 
@@ -407,7 +420,7 @@ window.SVT = window.SVT || {};
       h("p", { class: "muted small hh-count-label", text: "Spins per press:" }),
       countBtns,
       holdBtns,
-      h("p", { class: "muted small", text: "Legendary or better guaranteed within " + SVT.superPityLeft() + " more spins. 🎰 Jackpot: a 5-star Rare or better gives the spin back. Three of one rarity merge into the next on the Team tab." })),
+      h("p", { class: "muted small", text: "Legendary or better guaranteed within " + SVT.superPityLeft() + " more spins. 🎰 Jackpot: a 5-star Rare or better gives the spin back. Three of one rarity with the same power merge into the next on the Team tab." })),
       h("div", { class: "vault-foot" }, h("button", { class: "btn fund-cta big vault-roll hh-pull", disabled: coins < total || want < 1,
         onclick: () => (n > 1 ? pullMany(tier, n) : pull(tier)),
         text: coins < cost ? "Need 💠 " + SVT.fmt(cost) : coins < total ? "Need 💠 " + SVT.fmt(total) + " for ×" + n : "🎰 Spin " + sp.name + (n > 1 ? " ×" + n : "") + " · 💠 " + SVT.fmt(total) })));
@@ -490,9 +503,9 @@ window.SVT = window.SVT || {};
       all.length ? h("details", { class: "vault-shelf vault-mergebox", open: mergeOpen ? "" : null, ontoggle: (e) => { mergeOpen = e.currentTarget.open; } },
         h("summary", { text: "🧬 Merge (" + groups.length + ")" + (groups.length ? " · tap to pick" : "") }),
         groups.length ? groups.map((g) => h("div", { class: "hoard-merge-row r-" + RAR[g.rar].id },
-          h("div", null, h("b", { text: g.ids.length + " " + RAR[g.rar].name }), h("span", { class: "muted small", text: " → 1 random " + RAR[g.rar + 1].name })),
-          h("div", { class: "hoard-merge-btns" }, h("button", { class: "btn small fund-cta", onclick: () => { const m = SVT.superMerge(g.rar); if (m) reveal([m]); }, text: "Merge 3" }))))
-          : h("p", { class: "muted small", text: "Three super managers of one rarity merge into one random super manager of the next rarity, up to Ascended. Seated ones don't count: unseat them first." })) : null,
+          h("div", null, h("b", { text: g.ids.length + " " + RAR[g.rar].name + " " + g.icon + " " + g.name }), h("span", { class: "muted small", text: " → 1 " + RAR[g.rar + 1].name + " " + g.name })),
+          h("div", { class: "hoard-merge-btns" }, h("button", { class: "btn small fund-cta", onclick: () => { const m = SVT.superMerge(g.rar, g.key); if (m) reveal([m]); }, text: "Merge 3" }))))
+          : h("p", { class: "muted small", text: "Three super managers of one rarity with the same power merge into one of the next rarity with that power, up to Ascended. Seated ones don't count: unseat them first." })) : null,
       RAR.map((r, i) => i).reverse().map(shelf)));
   }
   function open() { if (tab === "team") teamTab(); else spinTab(); }

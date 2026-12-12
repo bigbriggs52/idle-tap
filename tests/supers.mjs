@@ -31,6 +31,10 @@ const r = await page.evaluate(() => {
   const w0 = SVT.state().vault.wild; out.tech = SVT.vaultCheat(" Tech ") === 1000 && SVT.state().vault.wild === w0 + 1000 && SVT.vaultCheat("nope") === 0;
   const c1 = SVT.superCoins(); out.grand = SVT.superCheat("grand") === 100000 && SVT.superCoins() === c1 + 100000;
   // merge to the top (Ascended), never past it
+  // v0.59.0: merges keep the power (same area + power only)
+  const g0 = SVT.superMergeable()[0], one = g0 && SVT.superMerge(g0.rar, g0.key);
+  out.samePower = !!one && one.power === g0.power && one.area === g0.area && one.rar === g0.rar + 1;
+  out.groupsPure = SVT.superMergeable().every((g) => g.ids.every((id) => { const m = SVT.superList().find((x) => x.id === id); return m.power === g.power && m.rar === g.rar; }));
   const made = SVT.superMergeAll();
   out.merged = made.length > 0;
   out.topRar = Math.max(...SVT.superList().map((m) => m.rar));
@@ -52,6 +56,7 @@ if (!r.holdCost || !r.held) errors.push("hold");
 if (!r.many || !r.grand) errors.push("multi-spin / grand");
 if (!r.tech) errors.push("tech cheat code (1000 Tech Vault coins)");
 if (!r.merged || !r.capOk) errors.push("merge stops at Ascended");
+if (!r.samePower || !r.groupsPure) errors.push("merge keeps the same power");
 if (!r.seat || !r.wrongSeat || !r.used || !r.unseat) errors.push("seating / power");
 if (r.areas !== "commercial,floor,freight,wild") errors.push("areas " + r.areas);
 console.log("errors", errors);
