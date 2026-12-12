@@ -8,12 +8,13 @@ export function loadGame() {
   const ctx = { window: {}, performance, console, Math, setInterval() {}, document: { addEventListener() {} }, localStorage: { getItem: () => null, setItem() {}, removeItem() {} } };
   ctx.window = ctx;
   vm.createContext(ctx);
-  for (const f of ["data", "balance", "raid", "game"]) vm.runInContext(fs.readFileSync(new URL(`../js/${f}.js`, import.meta.url), "utf8"), ctx);
+  for (const f of ["data", "balance", "turbo", "game"]) vm.runInContext(fs.readFileSync(new URL(`../js/${f}.js`, import.meta.url), "utf8"), ctx);
   return ctx.SVT;
 }
 
 // Runs one lab from scratch. stop(lab, t) ends the run; returns { t, lab, log }.
 export let SAVE_FOR = 120;
+export let OPEN_NOW = 30;
 export function play(SVT, lab, stop, maxT = 1e7) {
   const B = SVT.B;
   const S = SVT.state();
@@ -46,7 +47,9 @@ export function play(SVT, lab, stop, maxT = 1e7) {
     // ...but only while the floors are the bottleneck (v0.33.2): when the lift or the warehouse caps income, a new
     // floor earns nothing yet and the scored pick below (which still considers the floor) decides.
     const rr = SVT.rates(lab), floorsLimit = rr.build <= Math.min(rr.freight, rr.commercial) * 1.0001;
-    if (nf && !nf.blocked && floorsLimit && nf.cost <= base * SAVE_FOR) {
+    // v0.59.0: a real player also opens a new floor at once when it costs under OPEN_NOW seconds of income, even while
+    // the lift or warehouse is the bottleneck (the sim used to leave floor 3 shut for 15 minutes for $216).
+    if (nf && !nf.blocked && ((floorsLimit && nf.cost <= base * SAVE_FOR) || nf.cost <= base * OPEN_NOW)) {
       if (lab.cash < nf.cost && !wait(nf.cost)) continue;
       lab.cash -= nf.cost; lab.floors.push({ lvl: 1, stock: 0, left: 0 }); continue;
     }
@@ -58,7 +61,7 @@ export function play(SVT, lab, stop, maxT = 1e7) {
     };
     // One node changes per candidate, so its new soft rate comes from rr by swapping that node's number (node
     // multipliers don't depend on level; same result as re-running SVT.rates, O(floors) faster per candidate).
-    const hr = SVT.hubRaid ? SVT.hubRaid(lab) : SVT.isRaid(lab), depth = lab.floors.length;
+    const hr = SVT.hubTurbo(lab), depth = lab.floors.length;
     const softOf = (b, f, c) => Math.pow(Math.pow(b, -8) + Math.pow(f, -8) + Math.pow(c, -8), -1 / 8);
     const after = (kind, n, L) => {
       if (kind === "floor") { const o = B.floorOutput(n, L); return softOf(rr.build + (o > 0 ? rr.floors[n - 1] * (B.floorOutput(n, L + 1) / o - 1) : 0), rr.freight, rr.commercial); }

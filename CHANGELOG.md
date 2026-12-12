@@ -2,6 +2,18 @@
 
 Every update gets a version number. The game shows its version in Settings and at the bottom of each screen.
 
+## v0.59.0 (2026-12-12)
+- **Smoother progression through the mines.** Each mine was 7% harder than the one before, which compounds: lab 30 took about 15 hours, lab 50 about 57 hours and lab 90 over a month. Now every mine takes the same extra time as the one before it, about 15 minutes more for an efficient player: Garage HQ about 2 hours, lab 30 about 9.5 hours, lab 90 about 24 hours and lab 130 about 34 hours.
+- **Even funding rounds.** The rounds used to come in bursts: Series B flew by and the IPO dragged, and in later labs Seed took three times as long as Series D. The round multipliers are now x3, x7.5, x16, x40 and x150 (IPO x600), fitted so every round takes about the same time in every lab and the IPO about twice that.
+- **Super manager merges keep the power.** Three super managers merge only when they share a rarity and the same power, and the merged one keeps that power (and the perk and face of the best of the three). The Merge list shows each power separately.
+- **Viking Raid is gone.** The Viking mine, the Hoard, relics, the longship, boats, Viking tokens, the Islands section of the map and the Viking reset in Settings are removed. Old Viking progress is cleared from saves, and super managers seated there go back to your team. The Viking Blood perk is now Turbo Charged.
+- **New: the Turbo Mine**, a special mine of 30 levels (on the map and on the home screen). Level 1 has one shaft and every third level adds one, up to 10. Clear a level by maxing every shaft, the lift and the warehouse. Every first clear wins tokens, better ones deeper in and the most for level 30. Replays win a x2 boost for 1 hour.
+  - **Boost tokens:** x2, x4 or x6 cash in every lab on the map for 1, 4 or 8 hours. Only the strongest boost runs at a time and the others wait their turn, so nothing is wasted.
+  - **Time Warp tokens:** the lab you are in earns 1, 4 or 8 hours of its income at once.
+  - Use tokens from the new Tokens sheet (home screen bubble, map, or the boost pill in a lab's header).
+- **Mini games run to the end and are shorter.** No more 3 strikes: a wrong pick, a dropped part or an escaped bug just scores nothing. Assembly Line Rush is 30 seconds (was 45) with exactly 50 parts, and the top boost needs 45. Bug Hunt is 20 seconds (was 30) with exactly 36 bugs, and the top boost needs 32. The top boost can always be reached. The game screen shows the next boost to aim for and how many are left.
+- **Chip wears his accessories.** Tech Vault items are now drawn as part of Chip, so they move with him: hats and headsets on his head, chains at his neck, badges on his chest screen, a watch on his wrist, gadgets gripped in his hands, shoes on his feet, and big things standing on the ground beside him.
+
 ## v0.58.0 (2026-12-04)
 - **Two new maps, 40 new labs.**
   - **Deep Blue (labs 91–110)** is under the sea: Coral Reef, Kelp Forest, Shipwreck Salvage, Pearl Farm, Lighthouse Point, Whale Song Studio, Jellyfish Lab, Submarine Yard, Midnight Trench, Iceberg Base, Turtle Bay, Fish Market, Surf City, Mermaid Market, Hydrothermal Vents, Octopus Workshop, Sea Farm, Shark Tank Labs, Tidal Power Plant and Poseidon's Palace.

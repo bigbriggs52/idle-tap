@@ -1,6 +1,7 @@
 // Assembly Line Rush: the mini game in the old "Coming soon" spot. Parts ride down a conveyor; swipe each one into
-// its bin (left, down or right) before it falls off the end. Wrong bins and dropped parts cost a life. The belt
-// speeds up as the run goes on. The score picks a timed income boost for every lab (see B.RUSH and SVT.finishRush).
+// its bin (left, down or right) before it falls off the end. v0.59.0: no lives; a wrong bin or a dropped part scores
+// nothing and ends the streak, and the run always lasts to the end. Exactly B.RUSH.PARTS parts come down, closer
+// together as the run goes on. The score picks a timed income boost for every lab (see B.RUSH and SVT.finishRush).
 window.SVT = window.SVT || {};
 
 (function () {
@@ -11,11 +12,12 @@ window.SVT = window.SVT || {};
     { id: "gear", icon: "⚙️", name: "Gears", dir: "right" },
   ];
   const KEYS = { ArrowLeft: "left", ArrowDown: "down", ArrowRight: "right", a: "left", s: "down", d: "right" };
-  // Belt pace over the run: a new part every 0.9 s at the start, down to 0.4 s; a part takes 2.4 s to ride the
-  // belt at the start, down to 1.1 s. About 75 parts fit in a run, so ×5 (65) needs a near-perfect run and a
-  // careful player lands ×2–×3. (v0.18.1: the first pace, 1.25 s to 0.5 s, felt too slow.)
-  const spawnGap = (t) => Math.max(0.4, 0.9 - t * 0.0125);
-  const rideTime = (t) => Math.max(1.1, 2.4 - t * 0.03);
+  // Belt pace (v0.59.0): the PARTS parts are spread over the run, about 0.85 s apart at the start and 0.45 s at the
+  // end (spawnAt); a part takes 2.2 s to ride the belt at the start, down to 1.2 s. The last part leaves the belt
+  // before time runs out, so every part can be sorted.
+  const RIDE0 = 2.2, RIDE1 = 1.2;
+  const rideTime = (t) => RIDE0 - (RIDE0 - RIDE1) * Math.min(1, t / B.RUSH.SECONDS);
+  SVT.rushSpawnAt = (i) => { const n = B.RUSH.PARTS, end = B.RUSH.SECONDS - RIDE1 - 0.3; return 0.4 + (end - 0.4) * Math.pow(i / (n - 1), 0.75); };
 
   let box = null, game = null;
   const ui = () => SVT.ui;
@@ -67,10 +69,10 @@ window.SVT = window.SVT || {};
     const status = h("p", { class: "rush-status" });
     const play = h("button", { class: "btn fund-cta big rush-play", onclick: () => { if (!SVT.rushWait()) startRun(); } });
     shell(h("div", { class: "rush-body" },
-      h("p", { class: "rush-lede", text: "Parts ride down the belt. Swipe each one into its bin before it drops off the end. Wrong bin or a dropped part costs a ❤️. You have 3, and the belt keeps speeding up." }),
+      h("p", { class: "rush-lede", text: "Parts ride down the belt. Swipe each one into its bin before it drops off the end. " + B.RUSH.PARTS + " parts come down in " + B.RUSH.SECONDS + " seconds, faster and faster. A wrong bin or a dropped part just scores nothing: the run always goes to the end." }),
       h("div", { class: "rush-bins legend" }, PARTS.map((p) => h("div", { class: "rush-bin b-" + p.dir },
         h("span", { class: "bin-ic", text: p.icon }), h("small", { text: (p.dir === "left" ? "⬅ " : p.dir === "down" ? "⬇ " : "➡ ") + p.name })))),
-      h("p", { class: "muted small", text: "Sort enough parts in " + B.RUSH.SECONDS + " seconds to boost every lab's income, Viking Raid included. One run every " + B.RUSH.COOLDOWN / 60 + " minutes." }),
+      h("p", { class: "muted small", text: "Sort enough parts in " + B.RUSH.SECONDS + " seconds to boost the income of every lab and the Turbo Mine. One run every " + B.RUSH.COOLDOWN / 60 + " minutes." }),
       rewardTable(),
       R.best ? h("p", { class: "muted small", text: "Your best: " + R.best + " parts" }) : null,
       status),
@@ -91,7 +93,7 @@ window.SVT = window.SVT || {};
     const { h } = ui();
     const belt = h("div", { class: "rush-belt" }, h("div", { class: "rush-rail" }));
     const score = h("b", { class: "rush-score", text: "0" });
-    const lives = h("span", { class: "rush-lives" });
+    const lives = h("span", { class: "rush-lives rush-goal" });
     const timeFill = h("i", { class: "rush-time-fill" });
     const combo = h("span", { class: "rush-combo" });
     const bins = {};
@@ -105,7 +107,7 @@ window.SVT = window.SVT || {};
     const stage = h("div", { class: "rush-stage" }, belt, binRow);
     shell(h("div", { class: "rush-hud" }, h("div", { class: "rush-time" }, timeFill), h("div", { class: "rush-stats" }, lives, combo, score)), stage);
 
-    const g = (game = { parts: [], t: 0, next: 0.6, score: 0, lives: B.RUSH.LIVES, streak: 0, over: false, raf: 0 });
+    const g = (game = { parts: [], t: 0, spawned: 0, score: 0, missed: 0, streak: 0, over: false, raf: 0 });
     let last = performance.now(), x0 = null, y0 = 0;
     // v0.46.2: the belt height is measured once (and on resize), not every frame; reading layout each frame after the
     // part moves forced a full relayout per frame, which stuttered on phones.
@@ -113,7 +115,8 @@ window.SVT = window.SVT || {};
     const H = () => beltH || (beltH = belt.clientHeight || 400);
     const onResize = () => { beltH = 0; };
     window.addEventListener("resize", onResize);
-    const drawLives = () => (lives.textContent = "❤️".repeat(g.lives) + "🖤".repeat(B.RUSH.LIVES - g.lives));
+    // Instead of lives: the next boost to aim for, and how many parts are still to come.
+    const drawLives = () => { const nx = B.RUSH.TIERS.find((x) => x.score > g.score); lives.textContent = (nx ? "×" + nx.mult + " at " + nx.score : "×" + B.RUSH.TIERS[B.RUSH.TIERS.length - 1].mult + " won!") + " · " + (B.RUSH.PARTS - g.spawned + g.parts.length) + " left"; };
     drawLives();
 
     const spawn = () => {
@@ -128,10 +131,9 @@ window.SVT = window.SVT || {};
       b.classList.remove("ok", "bad"); void b.offsetWidth; b.classList.add(ok ? "ok" : "bad");
     };
     const lose = () => {
-      g.lives--; g.streak = 0; drawLives();
+      g.missed++; g.streak = 0; combo.textContent = ""; drawLives();
       stage.classList.remove("hurt"); void stage.offsetWidth; stage.classList.add("hurt");
-      if (navigator.vibrate) navigator.vibrate(60);
-      if (g.lives <= 0) end();
+      if (navigator.vibrate) navigator.vibrate(40);
     };
     // Sort the part nearest the bins.
     g.swipe = (dir) => {
@@ -149,6 +151,7 @@ window.SVT = window.SVT || {};
         score.textContent = String(g.score);
         score.classList.remove("pop"); void score.offsetWidth; score.classList.add("pop");
         combo.textContent = g.streak >= 5 ? "🔥 " + g.streak : "";
+        drawLives();
       } else lose();
     };
     g.stop = () => { g.over = true; cancelAnimationFrame(g.raf); window.removeEventListener("resize", onResize); };
@@ -164,8 +167,7 @@ window.SVT = window.SVT || {};
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
       g.t += dt;
-      g.next -= dt;
-      if (g.next <= 0 && g.t < B.RUSH.SECONDS - 0.8) { spawn(); g.next = spawnGap(g.t); }
+      while (g.spawned < B.RUSH.PARTS && g.t >= SVT.rushSpawnAt(g.spawned)) { spawn(); g.spawned++; drawLives(); }
       const bottom = H() - 30;
       for (const x of g.parts.slice()) {
         x.y += x.v * dt;
@@ -176,13 +178,12 @@ window.SVT = window.SVT || {};
           setTimeout(() => x.el.remove(), 380);
           g.parts = g.parts.filter((y) => y !== x);
           lose();
-          if (g.over) return;
         }
       }
       const nearest = g.parts.reduce((a, b) => (!a || b.y > a.y ? b : a), null);
       if (nearest !== g.nearest) { if (g.nearest) g.nearest.el.classList.remove("next"); if (nearest) nearest.el.classList.add("next"); g.nearest = nearest; }
       timeFill.style.transform = "scaleX(" + Math.max(0, 1 - g.t / B.RUSH.SECONDS).toFixed(4) + ")";
-      if (g.t >= B.RUSH.SECONDS) { end(); return; }
+      if (g.t >= B.RUSH.SECONDS || (g.spawned >= B.RUSH.PARTS && !g.parts.length)) { end(); return; }
       g.raf = requestAnimationFrame(frame);
     }
     // Swipes anywhere on the play area. A short tap does nothing (the bins are buttons for tapping).
@@ -205,7 +206,7 @@ window.SVT = window.SVT || {};
     const next = B.RUSH.TIERS.find((x) => x.score > n);
     shell(h("div", { class: "rush-body rush-result" },
       h("div", { class: "rush-big", text: String(n) }),
-      h("p", { class: "rush-sub", text: "parts sorted" }),
+      h("p", { class: "rush-sub", text: "of " + B.RUSH.PARTS + " parts sorted" }),
       tier
         ? h("p", { class: "rush-win", text: res.applied ? "⚡ ×" + tier.mult + " income in every lab for " + dur(tier.minutes) + "!" : "⚡ You earned ×" + tier.mult + ", but your current boost is bigger, so it stays." })
         : h("p", { class: "rush-miss", text: "No boost this time. Sort " + B.RUSH.TIERS[0].score + " parts for ×" + B.RUSH.TIERS[0].mult + "." }),

@@ -19,9 +19,9 @@ window.SVT = window.SVT || {};
   }
 
   const B = {
-    VERSION: "0.58.0",
+    VERSION: "0.59.0",
     // Release time in UTC, set with each release. Shown after the version in the player's local time.
-    BUILT: "2026-12-04T22:28Z",
+    BUILT: "2026-12-12T21:00Z",
     FLOORS: 30,
     // v0.26: lower caps, because the IPO needs every floor, the lift and the warehouse at max level. The hubs cap at
     // Lv 400: that is the income every lab ends with, so the deep floors must stay affordable against it, and
@@ -56,12 +56,16 @@ window.SVT = window.SVT || {};
     // wiki), so the first round is the big jump and later ones add less. Was x2, x4, x8, x24, x72, x288. `mult` is the
     // step from the round before, `total` the lab's multiplier after it.
     ROUNDS: [
-      { name: "Seed", total: 4, needFloor: 5 },
-      { name: "Series A", total: 20, needFloor: 10 },
-      { name: "Series B", total: 30, needFloor: 15 },
-      { name: "Series C", total: 45, needFloor: 20 },
-      { name: "Series D", total: 60, needFloor: 25 },
-      { name: "IPO", total: 145, needFloor: 30, maxed: true },
+      // v0.59.0 (user: "progression is uneven"): with Idle Miner's x4/x20/x30/x45/x60 ladder the rounds took 12, 12,
+      // 10, 13, 18 and 68 minutes in Garage HQ, and in later labs Seed took 3x as long as Series D. The ladder below
+      // (x3, x7.5, x16, x40, x150) is fitted with tests/pace.mjs so every round takes about the same time in every lab
+      // and the IPO (every floor and hub maxed) about twice that. The IPO's x600 only shows on the ladder.
+      { name: "Seed", total: 3, needFloor: 5 },
+      { name: "Series A", total: 7.5, needFloor: 10 },
+      { name: "Series B", total: 16, needFloor: 15 },
+      { name: "Series C", total: 40, needFloor: 20 },
+      { name: "Series D", total: 150, needFloor: 25 },
+      { name: "IPO", total: 600, needFloor: 30, maxed: true },
     ],
 
     // v0.30: five tiers. Since v0.42 every tier runs the same Speed ability; the tier sets its strength, active time
@@ -90,32 +94,39 @@ window.SVT = window.SVT || {};
       epic: { speed: { mult: 3.5, active: 360, cooldown: 900 } },
       legendary: { speed: { mult: 4, active: 720, cooldown: 1800 } },
     },
-    // Assembly Line Rush (mini game): a 45-second sorting run with 3 lives. The score picks a timed income boost
-    // for every lab (not Viking Raid). One run per cooldown; a new boost replaces the old one only if it is bigger.
+    // Assembly Line Rush (mini game): a sorting run. The score picks a timed income boost for every lab and the Turbo
+    // Mine. One run per cooldown; a new boost replaces the old one only if it is bigger.
+    // v0.59.0 (user: "if you misselect or miss something, I don't want it to be 3 strikes you're out, it should be until
+    // the end ... sometimes the bugs and stuff don't add up to above the necessary number ... make it shorter"): no
+    // lives (a wrong bin or a dropped part just scores nothing and ends the streak), 30 s instead of 45, and exactly
+    // PARTS parts come down every run, so the top tier (90% of them) can always be reached.
     RUSH: {
-      SECONDS: 45,
-      LIVES: 3,
+      SECONDS: 30,
+      PARTS: 50,
       COOLDOWN: 15 * 60,
       // v0.47 (user: "I want the rush and bug bonuses to last for like 24 hours"): every tier lasts 24 hours (was 10
       // to 30 min). A better run within those 24 hours still upgrades the boost; the same tier refreshes the clock.
       TIERS: [
         { score: 20, mult: 2, minutes: 1440 },
-        { score: 35, mult: 3, minutes: 1440 },
-        { score: 50, mult: 4, minutes: 1440 },
-        { score: 65, mult: 5, minutes: 1440 },
+        { score: 30, mult: 3, minutes: 1440 },
+        { score: 38, mult: 4, minutes: 1440 },
+        { score: 45, mult: 5, minutes: 1440 },
       ],
     },
-    // Bug Hunt (second mini game, v0.37): a 30-second whack-a-mole run on a 3x3 server rack with 3 lives. Its boost
-    // is a separate timed multiplier that stacks with the Rush boost (both multiply the cash at the warehouse).
+    // Bug Hunt (second mini game, v0.37): whack-a-mole on a 3x3 server rack. Its boost is a separate timed multiplier
+    // that stacks with the Rush boost (both multiply the cash at the warehouse). v0.59.0: no lives (a gem tap or an
+    // escaped bug just scores nothing), 20 s instead of 30, and exactly BUGS bugs (plus GEMS decoys) pop every run, so
+    // the top tier (about 90% of the bugs) can always be reached.
     BUGS: {
-      SECONDS: 30,
-      LIVES: 3,
+      SECONDS: 20,
+      BUGS: 36,
+      GEMS: 8,
       COOLDOWN: 15 * 60,
       TIERS: [ // v0.47: 24 hours each, like Rush
-        { score: 12, mult: 1.5, minutes: 1440 },
-        { score: 20, mult: 2, minutes: 1440 },
+        { score: 14, mult: 1.5, minutes: 1440 },
+        { score: 22, mult: 2, minutes: 1440 },
         { score: 28, mult: 2.5, minutes: 1440 },
-        { score: 36, mult: 3, minutes: 1440 },
+        { score: 32, mult: 3, minutes: 1440 },
       ],
     },
     // Tech Vault (collectible roll): a new player starts with START_COINS wild coins (good at any open lab), and
@@ -156,7 +167,7 @@ window.SVT = window.SVT || {};
       FIRST_ROLL_MIN: 2, // index into RARITIES: the first roll ever is at least Rare
       // Some items boost lab income while Chip wears them. BONUS[rarity index] = { chance the item has one, its
       // multiplier }. Worn bonuses add up (x1.2 and x1.5 make x1.7). v0.45 (user: "shouldn't this be more than 3x" with
-      // 9 of 9 slots at x1.5): no cap any more, so 9 Mythic items make x5.5. Counts in Viking Raid too (v0.33).
+      // 9 of 9 slots at x1.5): no cap any more, so 9 Mythic items make x5.5. Counts in the Turbo Mine too.
       BONUS: [{ chance: 0.2, mult: 1.05 }, { chance: 0.35, mult: 1.1 }, { chance: 0.5, mult: 1.15 }, { chance: 0.7, mult: 1.25 }, { chance: 1, mult: 1.35 }, { chance: 1, mult: 1.5 },
         // the merge-only rarities: +0.25 each, Divine x1.75 up to Ascended x2.75
         { chance: 1, mult: 1.75 }, { chance: 1, mult: 2 }, { chance: 1, mult: 2.25 }, { chance: 1, mult: 2.5 }, { chance: 1, mult: 2.75 }],
@@ -209,7 +220,7 @@ window.SVT = window.SVT || {};
   // (x1.15 a level on top, which made the hubs race ahead of the floors there). It grows smoothly from Lv 1 to 400
   // (B^((L-1)/399)^2: x1.2 by Lv 50, x28 by Lv 200, x1.5M at 400), and hub prices carry the same factor, so a dollar
   // buys the same lift or warehouse capacity, relative to the floors, at every stage of a lab.
-  // Viking Raid stages pass their own scaling (RAID.stage(s).hubK, v0.53.7): a steady factor a level that brings the
+  // Turbo Mine levels pass their own scaling (TURBO.stage(l).hubK, from Viking Raid v0.53.7): a steady factor a level that brings the
   // stage's max-level lift and warehouse to just what all its maxed shafts dig, so they stay in step with the shafts.
   B.hubBoost = (L, raid, kind) => {
     const x = Math.max(0, L - 1);
@@ -238,7 +249,7 @@ window.SVT = window.SVT || {};
   // the hubs stopped holding anything back: floors 19-30 opened and maxed in minutes when each earlier floor took
   // 10-20. Hub prices now rise by the same boost, so capacity per dollar keeps its earlier curve all the way to Lv 400
   // and the late floors keep the pace of the early ones. v0.53.7: the boost is now smooth from Lv 1 (see B.hubBoost),
-  // and prices follow it at every level. Viking Raid hubs (own growth) price without it.
+  // and prices follow it at every level. Turbo Mine hubs (own growth) price without it.
   B.hubPriceBoost = (kind, L, growth) => (kind === "floor" || (growth && growth !== B.HUB_GROWTH) ? 1 : B.hubBoost(L, false, kind));
   B.growth = (kind) => (kind === "floor" ? B.FLOOR_GROWTH : B.HUB_GROWTH);
   B.maxLevel = (kind) => (kind === "floor" ? B.FLOOR_MAX : B.HUB_MAX);
@@ -296,16 +307,20 @@ window.SVT = window.SVT || {};
   B.HIRE = { first: 500, grow: 1.8 };
   B.hireCost = (role, k) => B.HIRE.first * Math.pow(B.HIRE.grow, k || 0);
 
-  // Per-lab price scaling (see SVT.costScale). v0.56 (user: "Rework the difficulty in the mines ... make it so each mine
-  // is gained on a scale"): like Idle Miner, where every mine is a fixed step harder than the one before, one formula
-  // now sets every lab, replacing the hand-fitted table (which had drifted: Garage HQ fell to 3 minutes to IPO and
-  // Arcade to 20, while lab 30 took 49 hours and lab 90 88 days).
-  //   price scale of lab N = MINE_STEP^(N-1), every floor 6x the one above (grow 0.6)
-  // tests/pace.mjs shows IPO time is proportional to the price scale (scale 1 = 2.1 h for an efficient player), so lab
-  // N takes 2.1 h x 1.07^(N-1): Garage HQ 2.1 h, Arcade 2.2 h, lab 10 3.8 h, lab 30 15 h, lab 50 57 h, lab 90 ~36 days.
-  B.MINE_STEP = 1.07;
+  // Per-lab price scaling (see SVT.costScale). v0.56 set lab N's prices to 1.07^(N-1) (Idle Miner's fixed step per
+  // mine). v0.59.0 (user: "it still feels like the progression is uneven as I go through, rerun the calculations"): a
+  // fixed % step compounds: lab 30 took 15 h, lab 50 57 h, lab 90 35 days and lab 130 over a year, so every map felt
+  // far steeper than the one before. Now every mine takes the same extra time as the one before it:
+  //   IPO time of lab N = LAB_BASE_H + LAB_STEP_H x (N-1) for an efficient player (tests/pace.mjs)
+  // so Garage HQ 2.1 h, lab 10 4.4 h, lab 30 9.4 h, lab 60 16.9 h, lab 90 24.4 h, lab 130 34.4 h. IPO time is
+  // close to SCALE_FIX + SCALE_H x the price scale, so the scale is (time - SCALE_FIX) / SCALE_H.
+  B.LAB_BASE_H = 2.1;
+  B.LAB_STEP_H = 0.25;
+  B.SCALE_H = 1.38;
+  B.SCALE_FIX = 0.4; // hours a lab takes whatever its prices (trips, travel, the first floors)
+  B.labHours = (i) => B.LAB_BASE_H + B.LAB_STEP_H * i; // i = 0 for the first lab
   B.LAB_DIFF = {};
-  SVT.LABS.forEach((l, i) => { B.LAB_DIFF[l.id] = { scale: Math.pow(B.MINE_STEP, i), grow: 0.6 }; });
+  SVT.LABS.forEach((l, i) => { B.LAB_DIFF[l.id] = { scale: (B.labHours(i) - B.SCALE_FIX) / B.SCALE_H, grow: 0.6 }; });
 
   B.tierOf = (n) => SVT.TIERS.findIndex((t) => n >= t.from && n <= t.to);
 

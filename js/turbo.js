@@ -1,0 +1,91 @@
+// Turbo Mine (v0.59.0, user: "add in a new special mine that when you complete the 30 levels, you win different x2, x4,
+// x6 and time warp tokens you can apply in the main map. The multipliers can be for 1 hr, 4 hr and 8 hr"). It replaces
+// Viking Raid (user: "get rid of the viking mine and viking stuff, it isn't great").
+// A separate mine of 30 levels on the same engine as the labs (shafts, lift, warehouse, managers, abilities, Rush, Bug
+// Hunt and Chip's items all count; tokens don't). No funding rounds. Level l has 1 + floor((l-1)/3) shafts (1 to 10).
+// A level is cleared by opening every shaft and taking every shaft, the lift and the warehouse to the level's max.
+// Every first clear pays the tokens in PRIZES (better ones deeper in, the most for level 30); a replay pays REPLAY.
+// Tokens are kept in S.turbo.tokens and used from the Tokens sheet on the main map:
+//   boost x2/x4/x6 for 1/4/8 h: cash from every lab's warehouse. Only the strongest boost with time left runs; the
+//     others wait (nothing is wasted), and the same boost again adds its hours.
+//   Time Warp 1/4/8 h: the lab you are in earns that many hours of its current income at once.
+window.SVT = window.SVT || {};
+
+(function () {
+  const NAMES = ["Spark Plug", "Copper Pit", "Coil Cave", "Static Den", "Volt Vault", "Amp Alley", "Ohm Hollow", "Dynamo Dig", "Flux Field", "Surge Shaft",
+    "Circuit Canyon", "Ion Inlet", "Tesla Tunnel", "Magnet Mine", "Arc Abyss", "Reactor Ridge", "Plasma Pit", "Quantum Quarry", "Photon Falls", "Turbine Trench",
+    "Lightning Lode", "Nova Nook", "Fusion Fault", "Hyper Hollow", "Warp Well", "Chrono Cavern", "Overdrive Deep", "Singularity Seam", "Time Rift", "The Core"];
+  const PRODUCTS = ["Copper coils", "Capacitors", "Batteries", "Turbine blades", "Fuel cells", "Power cores", "Plasma tubes", "Fusion cells", "Overclock chips", "Time crystals"];
+  const TIERS = ["Low Voltage", "High Voltage", "Fusion Core"];
+  const TEAMS = ["Sparks", "Volts", "Megawatts"];
+  // Token ids: "x<mult>_<hours>" for boosts, "warp_<hours>" for Time Warps.
+  const P = (...ids) => ids;
+  const T = {
+    STAGES: 30,
+    SIM_BOOST: 10, // the pacing sim plays with a steady x10 cash boost (Rush, Bug Hunt and Chip's items)
+    // Target clear time for an efficient player with SIM_BOOST: 5 minutes for level 1 up to 1 hour for level 30.
+    time: (l) => 300 * Math.pow(12, (l - 1) / 29),
+    shafts: (l) => 1 + Math.floor((l - 1) / 3),
+    // Shafts go to Lv 25 (levels 1-10), 50 (11-20) or 75 (21-30); the lift and warehouse from Lv 50 (one shaft) to
+    // Lv 200 (ten), and while you play only as far as the shafts need (SVT.hubGate).
+    max: (l) => { const f = 25 * (1 + Math.floor((l - 1) / 10)), hub = 10 * Math.round((50 + (150 * (T.shafts(l) - 1)) / 9) / 10); return { floor: f, freight: hub, commercial: hub }; },
+    GROWTH: { floor: SVT.B.FLOOR_GROWTH },
+    STEP: 1.4, // each deeper shaft costs and earns 1.4x the one above
+    valueStep: () => T.STEP,
+    UNLOCK_LV: 10,
+    HUB_SPARE: 1.3,
+    HUB_GATE: 2,
+    shaftBase: (n) => SVT.B.floorBase(1) * Math.pow(T.STEP, n - 1),
+    PRIZES: [
+      P("x2_1"), P("x2_1"), P("warp_1"), P("x2_1"), P("x2_4"),
+      P("x4_1"), P("warp_1"), P("x2_4"), P("x4_1"), P("x4_4", "warp_1"),
+      P("x2_8"), P("warp_1"), P("x4_1"), P("x4_4"), P("x6_1", "warp_4"),
+      P("x4_4"), P("warp_4"), P("x6_1"), P("x4_8"), P("x6_4", "warp_4"),
+      P("x6_1"), P("warp_4"), P("x4_8"), P("x6_4"), P("x6_4", "warp_8"),
+      P("x6_4"), P("warp_8"), P("x4_8"), P("x6_8"), P("x6_8", "x4_8", "warp_8", "warp_8"),
+    ],
+    REPLAY: P("x2_1"),
+    TOKENS: ["x2_1", "x2_4", "x2_8", "x4_1", "x4_4", "x4_8", "x6_1", "x6_4", "x6_8", "warp_1", "warp_4", "warp_8"],
+    // Price scale per level, from tests/turbo-goals.mjs (the pacing sim fitted to each level's target time).
+    SCALES: [26, 28, 31, 22, 24, 26, 25, 27, 33, 26, 32, 35, 34, 38, 47, 47, 51, 56, 57, 64, 61, 66, 72, 79, 83, 91, 97, 98, 110, 130],
+  };
+  T.token = (id) => {
+    const m = /^(x(\d)|warp)_(\d)$/.exec(id || "");
+    if (!m) return null;
+    const hours = +m[3];
+    return m[2] ? { id, kind: "boost", mult: +m[2], hours, icon: "⚡", name: "×" + m[2] + " boost · " + hours + " h" } : { id, kind: "warp", hours, icon: "⏩", name: "Time Warp · " + hours + " h" };
+  };
+
+  // Hub prices: the lift's and the warehouse's first level cost the same as shaft 1's first level, and their last level
+  // the same as the deepest shaft's last level, with an even growth per level in between.
+  function hubPrices(l) {
+    const B = SVT.B, M = T.max(l), F = T.shafts(l);
+    const start = B.floorBase(1), end = T.shaftBase(F) * Math.pow(T.GROWTH.floor, M.floor - 2);
+    return {
+      hub: { freight: start / B.freightBase, commercial: start / B.commercialBase },
+      growth: { floor: T.GROWTH.floor, freight: Math.pow(end / start, 1 / (M.freight - 2)), commercial: Math.pow(end / start, 1 / (M.commercial - 2)) },
+    };
+  }
+  const cache = {};
+  T.stage = (l) => {
+    if (cache[l]) return cache[l];
+    const B = SVT.B, hp = hubPrices(l), M = T.max(l);
+    const st = {
+      n: l, name: NAMES[l - 1], growth: hp.growth, floors: T.shafts(l), max: M, time: T.time(l),
+      prize: T.PRIZES[l - 1], mult: { floor: 1, freight: 1, commercial: 1 },
+      diff: { scale: T.SCALES[l - 1] || 1, grow: 0.14, hub: hp.hub },
+    };
+    // The lift's and the warehouse's max level carries every maxed shaft with HUB_SPARE to spare.
+    let need = 0;
+    for (let n = 1; n <= st.floors; n++) need += B.floorOutput(n, M.floor) * (n > 1 ? Math.pow(T.STEP / 6, n - 1) : 1);
+    st.hubK = { max: M.freight, freight: (T.HUB_SPARE * need) / B.freightCap(M.freight, st.floors, {}), commercial: (T.HUB_SPARE * need) / B.commercialCap(M.commercial, {}) };
+    return (cache[l] = st);
+  };
+  // What the UI shows for the Turbo Mine, shaped like an entry in SVT.LABS.
+  T.def = (l) => {
+    const st = T.stage(l);
+    return { id: "turbo", name: st.name, stageName: "Level " + l + ": " + st.name, theme: "Turbo Mine", icon: "⚡", crew: ["Spark", "Lift Tech", "Courier"], teams: TEAMS, tiers: TIERS, products: PRODUCTS, tierOf: (n) => Math.min(TIERS.length - 1, Math.floor((n - 1) / 4)) };
+  };
+
+  SVT.TURBO = T;
+})();

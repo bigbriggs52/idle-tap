@@ -66,13 +66,13 @@ window.SVT = window.SVT || {};
   // wears on the home screen (slot -> item id).
   function newVault() { return { coins: {}, wild: B.VAULT.START_COINS, beats: {}, items: [], pity: 0, spent: 0, serial: 0, replay: null, show: {} }; }
   function newState() {
-    return { rounds6: true, mgr5: true, mgr6: true, v: 3, activeLab: "garage", buy: "next", labs: { garage: newLab("garage") }, raid: newRaid(), hoard: newHoard(), rush: newRush(), bugs: newRush(), vault: newVault(), lastSeen: Date.now(), seenIntro: false };
+    return { rounds6: true, mgr5: true, mgr6: true, v: 3, activeLab: "garage", buy: "next", labs: { garage: newLab("garage") }, turbo: newTurbo(), rush: newRush(), bugs: newRush(), vault: newVault(), lastSeen: Date.now(), seenIntro: false };
   }
 
   let S = newState();
   SVT.state = () => S;
   SVT.playableLabs = () => SVT.LABS.filter((l) => !l.soon);
-  SVT.labDef = (id) => (id === "raid" ? SVT.RAID.def(S.labs.raid ? S.labs.raid.stage : 1) : SVT.LABS.find((l) => l.id === id));
+  SVT.labDef = (id) => (id === "turbo" ? SVT.TURBO.def(S.labs.turbo ? S.labs.turbo.stage : 1) : SVT.LABS.find((l) => l.id === id));
   SVT.lab = (id) => S.labs[id || S.activeLab];
 
   // Five labs are open at a time. Labs 2-5 open when the lab before raises Seed; from lab 6 on, beating a lab
@@ -80,7 +80,7 @@ window.SVT = window.SVT || {};
   SVT.OPEN_LABS = 5;
   SVT.labUnlocked = (id) => !!S.labs[id];
   SVT.labIndex = (id) => SVT.LABS.findIndex((l) => l.id === id);
-  SVT.labBeaten = (lab) => !!lab && !SVT.isRaid(lab) && lab.round >= B.ROUNDS.length;
+  SVT.labBeaten = (lab) => !!lab && !SVT.isTurbo(lab) && lab.round >= B.ROUNDS.length;
   // Ever beaten (a replay in progress still counts); labBeaten means closed right now.
   SVT.labDone = (id) => (S.vault.beats[id] || 0) > 0;
   SVT.labReplaying = (lab) => !!lab && !!lab.replay && !SVT.labBeaten(lab);
@@ -110,18 +110,18 @@ window.SVT = window.SVT || {};
 
   // ---------- difficulty ----------
   // Each lab multiplies its prices: floor n costs scale x grow^(n-1), hubs and managers cost scale x.
-  SVT.labDiff = (lab) => (SVT.isRaid(lab) ? SVT.RAID.stage(lab.stage).diff : B.LAB_DIFF[lab && lab.id] || B.LAB_DIFF.garage);
+  SVT.labDiff = (lab) => (SVT.isTurbo(lab) ? SVT.TURBO.stage(lab.stage).diff : B.LAB_DIFF[lab && lab.id] || B.LAB_DIFF.garage);
   SVT.costScale = (lab, kind, n) => {
     const d = SVT.labDiff(lab);
-    if (SVT.isRaid(lab) && kind === "floor") return d.scale * SVT.RAID.shaftBase(n, lab.stage) / B.floorBase(n); // v0.33.3 step per shaft, v0.42 grows with the stage
+    if (SVT.isTurbo(lab) && kind === "floor") return d.scale * SVT.TURBO.shaftBase(n, lab.stage) / B.floorBase(n); // each shaft a fixed step dearer
     return kind === "floor" ? d.scale * Math.pow(d.grow, n - 1) : d.scale * (d.hub ? d.hub[kind] : 1);
   };
-  // Price growth per level: labs use the shared rates; Viking Raid has its own (see RAID.GROWTH).
-  SVT.growthOf = (lab, kind) => (SVT.isRaid(lab) ? SVT.raidStage(lab).growth[kind] : B.growth(kind));
+  // Price growth per level: labs use the shared rates; the Turbo Mine has its own per level (js/turbo.js).
+  SVT.growthOf = (lab, kind) => (SVT.isTurbo(lab) ? SVT.turboStage(lab).growth[kind] : B.growth(kind));
   SVT.newLab = newLab;
 
   // ---------- Assembly Line Rush ----------
-  // The mini game's reward: a timed multiplier on every part of every lab (Viking Raid is left out).
+  // The mini game's reward: a timed multiplier on the cash of every lab and the Turbo Mine.
   SVT.rushMult = (t) => (S.rush && S.rush.until > (t || now()) ? S.rush.mult : 1);
   SVT.rushLeft = () => Math.max(0, (S.rush.until || 0) - now());
   SVT.rushWait = () => Math.max(0, (S.rush.next || 0) - now());
@@ -206,79 +206,81 @@ window.SVT = window.SVT || {};
     return true;
   };
 
-  // ---------- Viking Raid ----------
-  // Island progress: stages cleared, Viking tokens (separate from Vault coins) and the boat Chip chose (null = best).
-  function newRaid() { return { cleared: 0, tokens: 0, boat: null, v2: true }; }
-  // Viking Hoard (v0.35): relics owned by id, tokens spent on spins (boats go by tokens ever earned), pity, find count.
-  function newHoard() { return { owned: {}, spent: 0, pity: 0, serial: 0, ship: [] }; }
-  SVT.isRaid = (lab) => !!lab && lab.id === "raid";
-  // v0.53.7: what the hub formulas take for a raid lab (the stage's lift and warehouse scaling), false in the labs.
-  SVT.hubRaid = (lab) => (SVT.isRaid(lab) ? SVT.raidStage(lab).hubK : false);
-  SVT.vikingTokens = () => (S.raid && S.raid.tokens) || 0;
-  // Boats unlocked by tokens: boat k (1-based) opens at RAID.boatCost(k). Chip sails the best one unless he picked another.
-  SVT.boatsUnlocked = () => { let n = 0; for (let k = 1; k <= SVT.RAID.BOATS; k++) if (SVT.vikingTokens() >= SVT.RAID.boatCost(k)) n = k; return n; };
-  SVT.boatIndex = () => { const best = SVT.boatsUnlocked(), pick = S.raid && S.raid.boat; return pick && pick <= best ? pick : best; };
-  SVT.pickBoat = (k) => { if (!(k >= 1 && k <= SVT.boatsUnlocked())) return false; S.raid.boat = k === SVT.boatsUnlocked() ? null : k; save(); emit("change"); return true; };
-  SVT.raidStage = (lab) => SVT.RAID.stage(lab.stage);
-  SVT.raidNext = () => Math.min(SVT.RAID.STAGES, S.raid.cleared + 1);
-  // Raid shafts, lift and warehouse stop at the stage's max level; labs use the normal caps.
-  // v0.46: in the raid the lift and warehouse can only be levelled as far as the shafts have got. v0.46.1 (user:
-  // "won't let me upgrade shaft or warehouse"): the gate follows the best opened shaft (hub max x its level / shaft
-  // max, at least 10). Before, unopened shafts counted as Lv 0, which held the lift at Lv 10 on a 6-shaft stage with
-  // one shaft open, so income was too low to ever open shaft 2.
-  // v0.53.7 (user: "make the mines and warehouse and lift make sense when leveling up"): the gate is what the shafts
-  // dig, not their level. Hub capacity grows by a factor a level and shaft output by a step, so a gate tied to the
-  // best shaft's level held the lift far below what the shafts needed late in a stage. Now the lift and warehouse
-  // go up to the first level that carries RAID.HUB_GATE x what the open shafts dig at their current levels.
+  // ---------- Turbo Mine (v0.59.0, js/turbo.js) ----------
+  // Levels cleared, the tokens won (id -> count) and the hours left on each boost (mult -> seconds).
+  function newTurbo() { return { cleared: 0, tokens: {}, boost: {}, v: 1 }; }
+  SVT.isTurbo = (lab) => !!lab && lab.id === "turbo";
+  // What the hub formulas take for the Turbo Mine (the level's lift and warehouse scaling), false in the labs.
+  SVT.hubTurbo = (lab) => (SVT.isTurbo(lab) ? SVT.turboStage(lab).hubK : false);
+  SVT.turboStage = (lab) => SVT.TURBO.stage(lab.stage);
+  SVT.turboNext = () => Math.min(SVT.TURBO.STAGES, S.turbo.cleared + 1);
+  // The lift and warehouse can only be levelled as far as the shafts need: up to the first level that carries
+  // HUB_GATE x what the open shafts dig at their current levels (from Viking Raid, v0.53.7).
   SVT.hubGate = (lab, kind) => {
-    const st = SVT.raidStage(lab), m = st.max, k = kind === "commercial" ? "commercial" : "freight", depth = Math.max(1, lab.floors.length);
+    const st = SVT.turboStage(lab), m = st.max, k = kind === "commercial" ? "commercial" : "freight", depth = Math.max(1, lab.floors.length);
     let dig = 0;
-    lab.floors.forEach((f, i) => (dig += B.floorOutput(i + 1, Math.min(m.floor, f.lvl)) * (i ? Math.pow(SVT.RAID.valueStep(lab.stage) / 6, i) : 1)));
-    const want = SVT.RAID.HUB_GATE * dig, cap = (L) => (k === "freight" ? B.freightCap(L, depth, st.hubK) : B.commercialCap(L, st.hubK));
+    lab.floors.forEach((f, i) => (dig += B.floorOutput(i + 1, Math.min(m.floor, f.lvl)) * (i ? Math.pow(SVT.TURBO.valueStep(lab.stage) / 6, i) : 1)));
+    const want = SVT.TURBO.HUB_GATE * dig, cap = (L) => (k === "freight" ? B.freightCap(L, depth, st.hubK) : B.commercialCap(L, st.hubK));
     let lo = 1, hi = m[k];
     if (cap(hi) < want) return hi;
     while (lo < hi) { const mid = (lo + hi) >> 1; if (cap(mid) >= want) hi = mid; else lo = mid + 1; }
     return Math.min(m[k], Math.max(10, lo));
   };
-  SVT.maxLevel = (lab, kind) => (SVT.isRaid(lab) ? (kind === "floor" ? SVT.raidStage(lab).max.floor : Math.min(SVT.raidStage(lab).max[kind], SVT.hubGate(lab, kind))) : B.maxLevel(kind));
-  // The level a node can finally reach (the stage max in the raid, ignoring the shaft gate).
-  SVT.finalLevel = (lab, kind) => (SVT.isRaid(lab) ? SVT.raidStage(lab).max[kind] : B.maxLevel(kind));
-  SVT.gated = (lab, kind) => SVT.isRaid(lab) && kind !== "floor" && SVT.levelOf(lab, kind, 0) >= SVT.maxLevel(lab, kind) && SVT.maxLevel(lab, kind) < SVT.finalLevel(lab, kind);
-  // A stage is cleared by opening every shaft and taking every shaft, the lift and the warehouse to max level.
-  SVT.raidProgress = (lab) => {
-    const st = SVT.raidStage(lab), m = st.max, total = st.floors * (m.floor - 1) + (m.freight - 1) + (m.commercial - 1) + (st.floors - 1);
+  SVT.maxLevel = (lab, kind) => (SVT.isTurbo(lab) ? (kind === "floor" ? SVT.turboStage(lab).max.floor : Math.min(SVT.turboStage(lab).max[kind], SVT.hubGate(lab, kind))) : B.maxLevel(kind));
+  // The level a node can finally reach (the level's max in the Turbo Mine, ignoring the shaft gate).
+  SVT.finalLevel = (lab, kind) => (SVT.isTurbo(lab) ? SVT.turboStage(lab).max[kind] : B.maxLevel(kind));
+  SVT.gated = (lab, kind) => SVT.isTurbo(lab) && kind !== "floor" && SVT.levelOf(lab, kind, 0) >= SVT.maxLevel(lab, kind) && SVT.maxLevel(lab, kind) < SVT.finalLevel(lab, kind);
+  // A level is cleared by opening every shaft and taking every shaft, the lift and the warehouse to max level.
+  SVT.turboProgress = (lab) => {
+    const st = SVT.turboStage(lab), m = st.max, total = st.floors * (m.floor - 1) + (m.freight - 1) + (m.commercial - 1) + (st.floors - 1);
     let done = lab.floors.length - 1 + Math.min(m.freight, lab.freight.lvl) - 1 + Math.min(m.commercial, lab.commercial.lvl) - 1;
     lab.floors.forEach((f) => (done += Math.min(m.floor, f.lvl) - 1));
     return { done, total, p: done / total };
   };
-  // v0.42 (user: "a reset Viking mine only button so I can start my Viking journey over"): back to stage 1 with no
-  // stages cleared, no Viking tokens (so boats go back to the first one) and an empty Hoard, since relics were bought
-  // with those tokens. The labs, the Vault, Rush and Bug Hunt are untouched.
-  SVT.resetRaid = () => {
-    S.raid = newRaid();
-    S.hoard = newHoard();
-    if (S.labs.raid && SVT.superUnseatLab) SVT.superUnseatLab(S.labs.raid);
-    delete S.labs.raid;
-    if (S.activeLab === "raid") S.activeLab = Object.keys(S.labs)[0] || "garage";
+  // Starts a level from scratch ($10, nobody seated). Only cleared levels and the next one can be played.
+  SVT.startTurbo = (l) => {
+    if (!(l >= 1 && l <= SVT.turboNext())) return false;
+    if (S.labs.turbo && SVT.superUnseatLab) SVT.superUnseatLab(S.labs.turbo);
+    const lab = newLab("turbo");
+    lab.stage = l; lab.won = false;
+    lab.cash = B.START_CASH;
+    S.labs.turbo = lab;
+    S.activeLab = "turbo";
     emit("switch");
     save();
     return true;
   };
-  // Starts a stage from scratch. Only cleared stages and the next one can be raided.
-  SVT.startRaid = (s) => {
-    if (!(s >= 1 && s <= SVT.raidNext())) return false;
-    if (S.labs.raid && SVT.superUnseatLab) SVT.superUnseatLab(S.labs.raid); // v0.53.4: a new stage starts with no one seated
-    const lab = newLab("raid");
-    lab.stage = s; lab.won = false;
-    lab.cash = B.START_CASH; // v0.53.7 (user: "the Viking mine should not start with money on each level")
-    S.labs.raid = lab;
-    S.activeLab = "raid";
-    emit("switch");
-    // v0.51.1 (user: "It kept my money in the Viking mine to the next one"): it doesn't; say what the cash is.
-    if (SVT.toast) SVT.toast("⚔️ Fresh stage: every stage starts from $" + SVT.fmt(lab.cash) + ".", "big");
+  // Tokens. Boosts: only the strongest with time left runs and counts down; the rest wait their turn.
+  SVT.tokenCount = (id) => (S.turbo && S.turbo.tokens[id]) || 0;
+  SVT.tokenTotal = () => Object.values((S.turbo && S.turbo.tokens) || {}).reduce((a, b) => a + b, 0);
+  SVT.tokenBoost = () => { const b = (S.turbo && S.turbo.boost) || {}; let top = 0; for (const m in b) if (b[m] > 0 && +m > top) top = +m; return top ? { mult: top, left: b[top] } : null; };
+  SVT.tokenMult = () => { const b = SVT.tokenBoost(); return b ? b.mult : 1; };
+  SVT.tokenQueued = () => { const b = (S.turbo && S.turbo.boost) || {}; let s = 0; for (const m in b) s += Math.max(0, b[m]); return s; };
+  function burnBoost(dt) {
+    const b = S.turbo && S.turbo.boost;
+    while (b && dt > 0) { const top = SVT.tokenBoost(); if (!top) break; const use = Math.min(dt, top.left); b[top.mult] = top.left - use; if (!(b[top.mult] > 0.5)) delete b[top.mult]; dt -= use; }
+  }
+  SVT.burnBoost = burnBoost;
+  // Uses one token. Boosts add their hours; a Time Warp pays the lab you are in that many hours of its income now.
+  // Returns { ok, cash?, msg }.
+  SVT.useToken = (id) => {
+    const tk = SVT.TURBO.token(id);
+    if (!tk || !SVT.tokenCount(id)) return { ok: false, msg: "No token" };
+    let cash = 0;
+    if (tk.kind === "warp") {
+      const lab = SVT.lab();
+      if (SVT.isTurbo(lab) || SVT.labBeaten(lab)) return { ok: false, msg: "Open one of your labs first: a Time Warp pays the lab you are in." };
+      cash = SVT.rates(lab).income * tk.hours * 3600;
+      if (!(cash > 0)) return { ok: false, msg: "This lab has no income yet. Hire managers and build first." };
+      lab.cash += cash; lab.lifetime += cash;
+    } else S.turbo.boost[tk.mult] = (S.turbo.boost[tk.mult] || 0) + tk.hours * 3600;
+    S.turbo.tokens[id]--;
+    if (!S.turbo.tokens[id]) delete S.turbo.tokens[id];
+    emit("token", { tk, cash });
     save();
-    return true;
+    return { ok: true, cash, tk };
   };
+  SVT.giveTokens = (ids) => { ids.forEach((id) => (S.turbo.tokens[id] = (S.turbo.tokens[id] || 0) + 1)); save(); };
 
   // ---------- derived values ----------
   const now = () => Date.now() / 1000;
@@ -338,19 +340,15 @@ window.SVT = window.SVT || {};
     const m = SVT.mgrOf(lab, kind, n);
     return SVT.isSuper(m) ? { ab: SVT.abilityOf(m), m, live: SVT.isActive(m, t) } : null;
   };
-  // Lab-wide multipliers from outside the manager system: omens in Viking Raid, Rush and Vault bonuses in the labs.
-  // v0.33: every multiplier counts in Viking Raid too (omens on top of Rush and Chip's items).
-  // Viking Raid income also carries the longship bonus from equipped Hoard relics (v0.36, js/hoard.js).
-  // v0.36.1 (user ask): Rush, Vault and longship boosts no longer inflate what every node carries; they multiply the
-  // cash at the warehouse instead (a x3 boost turns a $20 delivery into $60). Omens still change node loads.
-  const worldMult = (lab, kind, n) => (SVT.isRaid(lab) ? SVT.raidStage(lab).mult[kind] * (kind === "floor" ? SVT.shaftValue(lab, n) : 1) : 1);
-  // v0.51 (user: "After 2nd mine is open it's pretty much too easy"): Viking shafts used the labs' 6x per floor but
-  // cost only 1.3-1.5x more each, so every new shaft paid for the rest at once. Now each is worth RAID.valueStep x
-  // the one above, the same step as its price.
-  SVT.shaftValue = (lab, n) => (SVT.isRaid(lab) && n > 1 && SVT.RAID.valueStep ? Math.pow(SVT.RAID.valueStep(lab.stage) / 6, n - 1) : 1);
+  // Lab-wide multipliers from outside the manager system. v0.36.1 (user ask): Rush, Bug Hunt, Vault and token boosts
+  // don't inflate what every node carries; they multiply the cash at the warehouse (a x3 boost turns $20 into $60).
+  const worldMult = (lab, kind, n) => (SVT.isTurbo(lab) ? SVT.turboStage(lab).mult[kind] * (kind === "floor" ? SVT.shaftValue(lab, n) : 1) : 1);
+  // Turbo Mine shafts are each worth TURBO.STEP x the one above, the same step as their price.
+  SVT.shaftValue = (lab, n) => (SVT.isTurbo(lab) && n > 1 && SVT.TURBO.valueStep ? Math.pow(SVT.TURBO.valueStep(lab.stage) / 6, n - 1) : 1);
   // v0.53: a seated Gamer super manager makes a running Rush or Bug Hunt boost stronger in its lab.
   const gamer = (lab, t) => { const g = SVT.rushMult(t) * SVT.bugsMult(t); return g > 1 ? g * (1 + SVT.labPassive(lab, "gamer")) : g; };
-  SVT.boostMult = (lab, t) => gamer(lab, t) * vaultMult * (SVT.isRaid(lab) && SVT.hoardMult ? SVT.hoardMult() : 1);
+  // v0.59.0: Turbo Mine token boosts (x2/x4/x6) count in the labs on the map, not in the Turbo Mine itself.
+  SVT.boostMult = (lab, t) => gamer(lab, t) * vaultMult * (SVT.isTurbo(lab) ? 1 : SVT.tokenMult());
   // Passives of the node's super manager (always on while assigned): speed, load and that node's price cut.
   SVT.passives = (lab, kind, n) => {
     const s = superOn(lab, kind, n), p = (s && s.ab.passive) || {};
@@ -421,8 +419,8 @@ window.SVT = window.SVT || {};
     // Floors selling straight from the floor (Dropshipper, Unicorn) bypass the lift and the warehouse.
     let build = 0, direct = 0;
     floors.forEach((r, i) => { const a = SVT.activeAbility(lab, "floor", i + 1, t); if (a && a.direct) direct += r * a.direct; else build += r; });
-    const freight = B.freightCap(lab.freight.lvl, depth, SVT.hubRaid(lab)) * P * SVT.nodeMult(lab, "freight", 0, t);
-    const commercial = B.commercialCap(lab.commercial.lvl, SVT.hubRaid(lab)) * P * SVT.nodeMult(lab, "commercial", 0, t) * (real ? B.WH_HEAVY : 1);
+    const freight = B.freightCap(lab.freight.lvl, depth, SVT.hubTurbo(lab)) * P * SVT.nodeMult(lab, "freight", 0, t);
+    const commercial = B.commercialCap(lab.commercial.lvl, SVT.hubTurbo(lab)) * P * SVT.nodeMult(lab, "commercial", 0, t) * (real ? B.WH_HEAVY : 1);
     const min = Math.min(build, freight, commercial);
     const limit = min === build ? "build" : min === freight ? "freight" : "commercial";
     const income = min * SVT.cashMult(lab, t, true) + direct * SVT.cashMult(lab, t);
@@ -434,7 +432,7 @@ window.SVT = window.SVT || {};
   // Down one floor every 1/speed s, stop at each floor with stock and pour it in at the loading speed until the floor
   // is empty or the car is full, turn back once full or past the last floor, then empty it over UNLOAD_TIME at the top.
   // Average throughput matches B.freightCap.
-  SVT.liftCapacity = (lab, t) => B.freightLoad(lab.freight.lvl, SVT.hubRaid(lab)) * SVT.prestigeMult(lab) * SVT.loadMult(lab, "freight", 0, t);
+  SVT.liftCapacity = (lab, t) => B.freightLoad(lab.freight.lvl, SVT.hubTurbo(lab)) * SVT.prestigeMult(lab) * SVT.loadMult(lab, "freight", 0, t);
   SVT.liftLoadRate = (lab, t) => SVT.liftCapacity(lab, t) / B.liftFillTime(lab.freight.lvl) * SVT.speedMult(lab, "freight", 0, t);
   // The next floor below the car with something waiting. v0.48.1 (user: "Lift is now having the same issues not
   // picking up"): the car's height adds up in small steps, so it could sit at 2.9999999999 just above floor 3, and
@@ -551,7 +549,7 @@ window.SVT = window.SVT || {};
     }
     return earned;
   }
-  SVT.shipLoad = (lab, t) => B.commercialCap(lab.commercial.lvl, SVT.hubRaid(lab)) * SVT.prestigeMult(lab) * SVT.loadMult(lab, "commercial", 0, t) * B.WH_TRIP;
+  SVT.shipLoad = (lab, t) => B.commercialCap(lab.commercial.lvl, SVT.hubTurbo(lab)) * SVT.prestigeMult(lab) * SVT.loadMult(lab, "commercial", 0, t) * B.WH_TRIP;
   // A trip starts at the warehouse: the worker pushes the empty cart to the lift, loads up, and pushes it back.
   SVT.startShip = (lab) => {
     const c = lab.commercial;
@@ -570,13 +568,13 @@ window.SVT = window.SVT || {};
     earned += stepWarehouse(lab, dt, t);
     const a = Math.min(1, dt / 8); // income arrives per trip, so smooth over a few trips
     lab.rate = lab.rate * (1 - a) + (earned / dt) * a;
-    if (SVT.isRaid(lab) && !lab.won && SVT.raidProgress(lab).p >= 1) {
+    if (SVT.isTurbo(lab) && !lab.won && SVT.turboProgress(lab).p >= 1) {
       lab.won = true;
-      const first = lab.stage > S.raid.cleared, pay = first ? SVT.raidStage(lab).tokens : SVT.RAID.TOKENS.replay;
-      S.raid.cleared = Math.max(S.raid.cleared, lab.stage);
-      S.raid.tokens = (S.raid.tokens || 0) + pay;
-      if (first && SVT.superCoinsAdd) SVT.superCoinsAdd(SVT.SUPER.RAID_COINS);
-      emit("raidClear", { stage: lab.stage, tokens: pay, first });
+      const first = lab.stage > S.turbo.cleared, prize = first ? SVT.turboStage(lab).prize : SVT.TURBO.REPLAY;
+      S.turbo.cleared = Math.max(S.turbo.cleared, lab.stage);
+      SVT.giveTokens(prize);
+      if (first && SVT.superCoinsAdd) SVT.superCoinsAdd(SVT.SUPER.TURBO_COINS);
+      emit("turboClear", { stage: lab.stage, prize, first });
     }
     return earned;
   }
@@ -596,6 +594,7 @@ window.SVT = window.SVT || {};
       try { for (let s = dt; s > 0; s -= 1) tickLab(S.labs[id], Math.min(1, s), t - s + Math.min(1, s)); } catch (e) { SVT.reportError(e, id); }
       if (SVT.superAuto) SVT.superAuto(S.labs[id]); // v0.53: Early Bird super managers use their power when ready
     }
+    burnBoost(dt); // v0.59.0: the running token boost counts down
     S.lastSeen = Date.now();
   };
 
@@ -603,6 +602,8 @@ window.SVT = window.SVT || {};
   function applyOffline() {
     const away = Math.min((Date.now() - S.lastSeen) / 1000, B.OFFLINE_CAP);
     if (!(away > 30)) return null;
+    // Token boosts run on real time, so they burn for the whole time away (after its cash is counted below).
+    const burn = (Date.now() - S.lastSeen) / 1000;
     const result = {};
     const step = 5, t0 = now() - away;
     for (const id in S.labs) {
@@ -615,6 +616,7 @@ window.SVT = window.SVT || {};
       lab.rate = 0;
       if (earned > 0) result[id] = earned;
     }
+    burnBoost(burn);
     return { seconds: away, earned: result, capped: (Date.now() - S.lastSeen) / 1000 > B.OFFLINE_CAP };
   }
 
@@ -681,15 +683,15 @@ window.SVT = window.SVT || {};
 
   SVT.nextFloor = (lab) => {
     const n = lab.floors.length + 1;
-    if (n > (SVT.isRaid(lab) ? SVT.raidStage(lab).floors : B.FLOORS)) return null;
-    const wall = SVT.isRaid(lab) ? undefined : B.WALLS[n];
+    if (n > (SVT.isTurbo(lab) ? SVT.turboStage(lab).floors : B.FLOORS)) return null;
+    const wall = SVT.isTurbo(lab) ? undefined : B.WALLS[n];
     const blocked = wall !== undefined && lab.round <= wall;
-    return { n, cost: SVT.isRaid(lab) ? SVT.raidUnlock(lab, n) : B.unlockCost(n) * SVT.costScale(lab, "floor", n), blocked, round: blocked ? B.ROUNDS[wall] : null };
+    return { n, cost: SVT.isTurbo(lab) ? SVT.turboUnlock(lab, n) : B.unlockCost(n) * SVT.costScale(lab, "floor", n), blocked, round: blocked ? B.ROUNDS[wall] : null };
   };
-  // Viking Raid (v0.33.3, user's call: opening mines was far cheaper than upgrading them or hiring): a new shaft costs
+  // Turbo Mine (from Viking Raid v0.33.3, user's call: opening mines was far cheaper than upgrading them): a new shaft costs
   // as much as taking the shaft above it from Lv 1 to the stage's max level. v0.51: to RAID.UNLOCK_LV only.
-  SVT.raidUnlock = (lab, n) => {
-    const m = Math.max(1, n - 1), cap = SVT.maxLevel(lab, "floor"), to = Math.min(cap, SVT.RAID.UNLOCK_LV || cap);
+  SVT.turboUnlock = (lab, n) => {
+    const m = Math.max(1, n - 1), cap = SVT.maxLevel(lab, "floor"), to = Math.min(cap, SVT.TURBO.UNLOCK_LV || cap);
     return B.bulk("floor", m, 1, to - 1, 0, 0, SVT.costScale(lab, "floor", m), cap, SVT.growthOf(lab, "floor")).cost;
   };
 
@@ -731,7 +733,7 @@ window.SVT = window.SVT || {};
     for (const r of B.RANKS) { if (roll < r.odds) return r.id; roll -= r.odds; }
     return "common";
   };
-  // v0.42: one price list for every mine, labs and Viking Raid alike (see B.hireCost).
+  // v0.42: one price list for every mine, labs and the Turbo Mine alike (see B.hireCost).
   SVT.hireCost = (lab, role) => B.hireCost(role, (lab.hires && lab.hires[role]) || 0);
   // Hiring adds a manager to the Owned list; the player chooses where it works.
   SVT.hire = (role) => {
@@ -743,7 +745,7 @@ window.SVT = window.SVT || {};
     // Epic and Legendary hires are the role's named super manager; the rest roll one of the three regular abilities.
     const ability = B.ABILITIES[role][0].id; // v0.42: every manager is a Speed manager; the rarity sets its strength
     void r;
-    const names = SVT.isRaid(lab) && SVT.VIKING_NAMES ? SVT.VIKING_NAMES : SVT.MANAGER_NAMES; // v0.43: Norse names in the raid
+    const names = SVT.MANAGER_NAMES;
     const mgr = { id: lab.nextMgr++, role, rank, ability, name: names[Math.floor(Math.random() * names.length)], paid: cost, activeUntil: 0, cdUntil: 0 };
     lab.managers[mgr.id] = mgr;
     lab.hires[role]++;
@@ -829,7 +831,7 @@ window.SVT = window.SVT || {};
     // v0.52.2 (user: "a lot of lag when I click ... update"): one node changes per try, so the income after a buy is
     // worked out from r0 by swapping that node's own number (multipliers don't depend on level) instead of re-running
     // SVT.rates for every node on every step. Same result, about 30x faster on a 30-floor lab.
-    const raid = SVT.hubRaid(lab), depth = lab.floors.length, P = SVT.prestigeMult(lab);
+    const raid = SVT.hubTurbo(lab), depth = lab.floors.length, P = SVT.prestigeMult(lab);
     const cm = SVT.cashMult(lab, t, true), extra = r0.direct * SVT.cashMult(lab, t);
     const quickIncome = (kind, n, L) => {
       let b = r0.build, f = r0.freight, c = r0.commercial;
@@ -881,7 +883,7 @@ window.SVT = window.SVT || {};
   // levels that added nothing. Whatever is left after the plan still goes to the best (then cheapest) single buys.
   SVT.planUpgrades = (lab, t) => {
     t = (t || now()) + 1e9; // steady state, no running abilities
-    const r0 = SVT.rates(lab, t, true), raid = SVT.hubRaid(lab), depth = lab.floors.length, cash = lab.cash;
+    const r0 = SVT.rates(lab, t, true), raid = SVT.hubTurbo(lab), depth = lab.floors.length, cash = lab.cash;
     if (!depth || !(cash > 0)) return null;
     const quote = (kind, n, L, to) => B.bulk(kind, n, L, to - L, 0, SVT.discount(lab, kind, n), SVT.costScale(lab, kind, n), SVT.maxLevel(lab, kind), SVT.growthOf(lab, kind));
     // `extra` floors: 0, or 1 when the plan also opens the next floor (a deeper lift trip, one more floor to level).
@@ -1062,7 +1064,7 @@ window.SVT = window.SVT || {};
   };
 
   // Funding rounds: the prestige reset. Each round needs a floor reached and resets the lab, managers included.
-  SVT.nextRound = (lab) => (!SVT.isRaid(lab) && lab.round < B.ROUNDS.length ? B.ROUNDS[lab.round] : null);
+  SVT.nextRound = (lab) => (!SVT.isTurbo(lab) && lab.round < B.ROUNDS.length ? B.ROUNDS[lab.round] : null);
   SVT.canRaise = (lab) => {
     const r = SVT.nextRound(lab);
     return !!r && lab.floors.length >= r.needFloor && (!r.maxed || SVT.labProgress(lab).p >= 1);
@@ -1195,18 +1197,17 @@ window.SVT = window.SVT || {};
       S.mgr6 = true;
     }
     if (S.buy === 100 || S.buy === 50) S.buy = "max"; // v0.20.1 drops the ×50 chip (and v0.6 dropped ×100): Max rounds to 50s
-    if (!S.raid) S.raid = newRaid(); // v0.12 adds the Viking Raid island
-    // v0.33: the island is rebuilt (250 stages in 5 batches, tokens, boats); old raid progress starts over.
-    if (!S.raid.v2) {
-      S.raid = newRaid();
-      delete S.labs.raid;
-      if (S.activeLab === "raid") S.activeLab = "garage";
-    }
+    // v0.59.0 (user: "get rid of the viking mine and viking stuff"): Viking Raid, the Hoard, boats and Viking tokens are
+    // gone. Their save data is dropped (super managers seated there go back to the team) and the Turbo Mine starts.
+    if (S.labs.raid) { if (SVT.superUnseatLab) SVT.superUnseatLab(S.labs.raid); delete S.labs.raid; }
+    if (S.activeLab === "raid") S.activeLab = "garage";
+    delete S.raid; delete S.hoard;
+    if (!S.turbo) S.turbo = newTurbo();
+    if (!S.turbo.tokens) S.turbo.tokens = {};
+    if (!S.turbo.boost) S.turbo.boost = {};
     if (!S.rush) S.rush = newRush(); // v0.16 adds Assembly Line Rush
     if (!S.bugs) S.bugs = newRush(); // v0.37 adds Bug Hunt
     if (!S.vault) S.vault = newVault(); // v0.17 adds the Tech Vault
-    if (!S.hoard) S.hoard = newHoard(); // v0.35 adds the Viking Hoard
-    if (!S.hoard.ship) S.hoard.ship = []; // v0.36: relics equipped on the longship
     if (!S.vault.show || typeof S.vault.show !== "object") S.vault.show = {};
     if (!(S.vault.bound >= 0)) S.vault.bound = 0;
     // v0.52.3: rarities above Ascended are gone. Those items become Ascended (with Ascended's bonus), and Singularity
@@ -1237,7 +1238,7 @@ window.SVT = window.SVT || {};
     // v0.20: every new lab opening pays OPEN_COINS wild coins; labs already open get theirs once.
     if (!S.vault.openPaid) {
       S.vault.openPaid = true;
-      S.vault.wild += Object.keys(S.labs).filter((id) => id !== "garage" && id !== "raid").length * B.VAULT.OPEN_COINS;
+      S.vault.wild += Object.keys(S.labs).filter((id) => id !== "garage" && id !== "turbo").length * B.VAULT.OPEN_COINS;
     }
     if (SVT.vaultFixSlots) SVT.vaultFixSlots(); // v0.20 slot categories
     // v0.26: six funding rounds (one every 5 floors) instead of five. Old round numbers map onto the new ladder so
@@ -1248,7 +1249,7 @@ window.SVT = window.SVT || {};
       const MAP = [0, 1, 2, 4, 5, 6];
       for (const id in S.labs) {
         const L = S.labs[id];
-        if (id === "raid") continue;
+        if (id === "turbo") continue;
         L.round = MAP[Math.min(5, L.round || 0)];
         L.floors.forEach((f) => { f.lvl = Math.min(f.lvl, B.FLOOR_MAX); });
         L.freight.lvl = Math.min(L.freight.lvl, B.HUB_MAX); L.commercial.lvl = Math.min(L.commercial.lvl, B.HUB_MAX);

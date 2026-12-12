@@ -113,11 +113,11 @@ window.SVT = window.SVT || {};
   const def = () => SVT.labDef(SVT.state().activeLab);
 
   function productName(n) { return def().products[n - 1]; }
-  // Viking mines have up to 50 shafts, so the raid def brings its own tier split (10 shafts a tier).
+  // The Turbo Mine has up to 10 shafts, so its def brings its own tier split.
   const tierOf = (n) => (def().tierOf ? def().tierOf(n) : B.tierOf(n));
   function teamName(n) { return def().teams[tierOf(n)]; }
   function tierName(n) { const d = def(); return d.tiers ? d.tiers[tierOf(n)] : SVT.TIERS[tierOf(n)].name; }
-  const inRaid = () => SVT.isRaid(lab());
+  const inTurbo = () => SVT.isTurbo(lab());
   function teamSize(L) {
     let c = 1;
     for (const k in B.FLOOR_MILESTONES) if (L >= +k) c++;
@@ -223,8 +223,8 @@ window.SVT = window.SVT || {};
     const rate = bind(h("span", { class: "rate" }), (e) => setText(e, "+$" + fmt(lab().rate) + "/s"));
     const roundBadge = bind(h("span", { class: "badge" }), (e) => {
       const L = lab(), r = L.round;
-      if (SVT.isRaid(L)) {
-        setText(e, "Stage " + L.stage + " of " + SVT.RAID.STAGES);
+      if (SVT.isTurbo(L)) {
+        setText(e, "Level " + L.stage + " of " + SVT.TURBO.STAGES);
         return;
       }
       setText(e, r === 0 ? "Bootstrapped" : B.ROUNDS[r - 1].name + " ×" + SVT.prestigeMult(L));
@@ -234,15 +234,20 @@ window.SVT = window.SVT || {};
       h("div", { class: "cash-pill" }, h("span", { class: "coin big", "aria-hidden": "true", text: "$" }), h("div", null, h("span", { class: "cash-label", text: "Cash" }), cash, rate)),
       h("div", { class: "top-btns" },
         h("button", { class: "top-gear", "aria-label": "Settings", onclick: openSettings, text: "⚙" })), // v0.40: 🏠 moved to the middle of the bottom bar
-      inRaid() ? goalBar() : null);
+      inTurbo() ? goalBar() : tokenChip());
   }
-  // Viking Raid: upgrades bought this stage against everything needed to max the mine.
+  // v0.59.0: while a Turbo Mine boost token runs, the lab header shows it (tap for the Tokens sheet).
+  function tokenChip() {
+    const b = h("button", { class: "token-chip", onclick: () => openTokens() });
+    return bind(b, (e) => { const t = SVT.tokenBoost(); e.hidden = !t; if (t) setText(e, "⚡ ×" + t.mult + " boost · " + SVT.fmtTime(t.left)); });
+  }
+  // Turbo Mine: upgrades bought this level against everything needed to max the mine.
   function goalBar() {
     const fill = h("i", { class: "goal-fill" }), txt = h("span");
     return bind(h("div", { class: "goal-bar" }, fill, txt), (e) => {
-      const L = lab(), pr = SVT.raidProgress(L), p = Math.min(1, pr.p);
+      const L = lab(), pr = SVT.turboProgress(L), p = Math.min(1, pr.p);
       toggle(e, "won", L.won);
-      setText(txt, L.won ? "🎯 Stage cleared! Open Stages for the next raid" : "🎯 Shafts to Lv " + SVT.raidStage(L).max.floor + ", lift and warehouse to Lv " + SVT.raidStage(L).max.freight + " · " + Math.floor(p * 100) + "%");
+      setText(txt, L.won ? "🏆 Level cleared! Open Levels for the next one" : "🎯 Shafts to Lv " + SVT.turboStage(L).max.floor + ", lift and warehouse to Lv " + SVT.turboStage(L).max.freight + " · " + Math.floor(p * 100) + "%");
       const v = "scaleX(" + p.toFixed(4) + ")";
       if (fill.style.transform !== v) fill.style.transform = v;
     });
@@ -278,9 +283,9 @@ window.SVT = window.SVT || {};
   const bugsNav = (item) => gameNav(item, "🐛", "Bugs", SVT.openBugs, SVT.bugsLeft, SVT.bugsWait, () => SVT.state().bugs.mult, "Bug Hunt mini game");
   function bottomNav() {
     const item = (icon, label, on, attrs) => h("button", Object.assign({ class: "nav-btn", onclick: on }, attrs), h("span", { class: "nav-ic", "aria-hidden": "true", text: icon }), h("span", { text: label }));
-    // In Viking Raid there is no funding: the first button opens the stage list instead.
-    const fund = inRaid()
-      ? bind(item("🛡", "Stages", openRaid, { class: "nav-btn fund" }), (e) => toggle(e, "ready", !!lab().won))
+    // In the Turbo Mine there is no funding: the first button opens the level list instead.
+    const fund = inTurbo()
+      ? bind(item("⚡", "Levels", () => openTurbo(), { class: "nav-btn fund" }), (e) => toggle(e, "ready", !!lab().won))
       : bind(item("💰", "Funding", openFunding, { class: "nav-btn fund" }), (e) => toggle(e, "ready", SVT.canRaise(lab())));
     // v0.40 (user ask): Home sits in the middle as the big green button, with both mini games beside it.
     return h("nav", { class: "bottom-nav seven", "aria-label": "Main" },
@@ -472,16 +477,16 @@ window.SVT = window.SVT || {};
       ["Tech unlock bonus", (L) => multText(B.floorMult(L))],
     ];
     if (kind === "freight") return [
-      ["Moves", (L) => "$" + fmt(B.freightCap(L, depth(), SVT.hubRaid(lab())) * P() * M()) + "/s"],
-      ["Load per trip", (L) => "$" + fmt(B.freightLoad(L, SVT.hubRaid(lab())) * P() * M())],
+      ["Moves", (L) => "$" + fmt(B.freightCap(L, depth(), SVT.hubTurbo(lab())) * P() * M()) + "/s"],
+      ["Load per trip", (L) => "$" + fmt(B.freightLoad(L, SVT.hubTurbo(lab())) * P() * M())],
       ["Lift speed", (L) => multText(B.freightSpeed(L))],
-      ["Loading speed", (L) => "$" + fmt(B.freightLoad(L, SVT.hubRaid(lab())) / B.liftFillTime(L) * P() * M()) + "/s"],
+      ["Loading speed", (L) => "$" + fmt(B.freightLoad(L, SVT.hubTurbo(lab())) / B.liftFillTime(L) * P() * M()) + "/s"],
       ["Round trip", (L) => (B.freightTrip(L, depth()) / SVT.speedMult(lab(), kind, n)).toFixed(1) + "s"],
       ["Tech unlock bonus", (L) => multText(B.hubMult(L))],
     ];
     return [
-      ["Ships", (L) => "$" + fmt(B.commercialCap(L, SVT.hubRaid(lab())) * P() * M()) + "/s"],
-      ["Load per trip", (L) => { const sp = SVT.speedMult(lab(), kind, n); return "$" + fmt(B.commercialCap(L, SVT.hubRaid(lab())) * P() * M() / sp * B.WH_TRIP) + " / " + +(B.WH_TRIP / sp).toFixed(1) + "s"; }],
+      ["Ships", (L) => "$" + fmt(B.commercialCap(L, SVT.hubTurbo(lab())) * P() * M()) + "/s"],
+      ["Load per trip", (L) => { const sp = SVT.speedMult(lab(), kind, n); return "$" + fmt(B.commercialCap(L, SVT.hubTurbo(lab())) * P() * M() / sp * B.WH_TRIP) + " / " + +(B.WH_TRIP / sp).toFixed(1) + "s"; }],
       ["Tech unlock bonus", (L) => multText(B.hubMult(L))],
     ];
   }
@@ -665,7 +670,6 @@ window.SVT = window.SVT || {};
   // A little character whose outfit and effects get fancier with rarity (see .av.r-* in style.css).
   // Hair and skin vary by name so two managers of the same rarity still look different.
   const HAIR = ["#3b2a20", "#6b4226", "#c98b3c", "#1c1c1c", "#a0522d", "#d8b25a", "#7a3b2e", "#4a4a4a"];
-  const VHAIR = ["#d8b25a", "#c0602b", "#e6c97a", "#8a4b22", "#b33a1e", "#f0dc9a", "#6b4226", "#cfcfcf"]; // blond, red, white beards
   const SKIN = ["#f3d2b3", "#e8b98f", "#c98e63", "#9c6b45", "#f0c9a4", "#7a5134"];
   // v0.44 (user: "I want the managers in each mine to reflect the theme of that mine"): every lab dresses its managers
   // in its own theme: a hat style (h-*, drawn in style.css), the hat and outfit colours and a badge on the chest.
@@ -729,10 +733,9 @@ window.SVT = window.SVT || {};
     let hsh = 0;
     for (const ch of m.name) hsh = (hsh * 31 + ch.charCodeAt(0)) >>> 0;
     const id = labId || lab().id;
-    // v0.43 (user ask): in Viking Raid every manager is drawn as a Viking: horned helmet, braided beard, fur cloak.
-    const viking = id === "raid", look = !viking && LOOKS[id];
-    const cls = "av r-" + m.rank + (viking ? " viking" : look ? " themed h-" + look[0] : "");
-    const style = "--hair:" + (viking ? VHAIR : HAIR)[hsh % (viking ? VHAIR : HAIR).length] + ";--skin:" + SKIN[(hsh >> 3) % SKIN.length] + (look ? ";--hatc:" + look[1] + ";--outfit:" + look[2] : "");
+    const look = LOOKS[id];
+    const cls = "av r-" + m.rank + (look ? " themed h-" + look[0] : "");
+    const style = "--hair:" + HAIR[hsh % HAIR.length] + ";--skin:" + SKIN[(hsh >> 3) % SKIN.length] + (look ? ";--hatc:" + look[1] + ";--outfit:" + look[2] : "");
     return h("span", { class: cls, style, "aria-hidden": "true", "data-lab": id },
       h("span", { class: "fx", text: look ? look[3] : "" }), h("span", { class: "body" }), h("span", { class: "tie" }), h("span", { class: "head" }), h("span", { class: "hat" }));
   }
@@ -1051,7 +1054,7 @@ window.SVT = window.SVT || {};
     spidermill: "🕷️ hover 12 18|🕸️ none 44 14|🕷️ walk 74 2",
     terrarium: "🪴 grow 10 2|💧 fall 44 24|🌿 sway 76 2",
     pocketking: "👑 bob 10 4|🏰 none 44 2|🐉 hover 74 16",
-    raid: "⛏️ swing 12 6|🪓 swing 44 6|🛡️ none 76 4"
+    turbo: "⚡ bob 12 6|🔋 bob 44 2|🔌 none 76 4"
   };
   const FX_RUN = { drive: 1, zoom: 1, swim: 1, drift: 1 }; // these cross the whole wall, so their x is ignored
   function themeFx(n) {
@@ -1120,7 +1123,7 @@ window.SVT = window.SVT || {};
   }
   function lockedRow() {
     const nf = SVT.nextFloor(lab());
-    if (!nf) return h("div", { class: "floor done" }, h("div", { class: "fbody" }, h("b", { text: inRaid() ? (lab().floors.length === 1 ? "The shaft is open. Take it" : "All " + lab().floors.length + " shafts open. Take every shaft") + " to Lv " + SVT.raidStage(lab()).max.floor + " and the lift and warehouse to Lv " + SVT.raidStage(lab()).max.freight + " to clear the raid." : maxedText(lab()) })));
+    if (!nf) return h("div", { class: "floor done" }, h("div", { class: "fbody" }, h("b", { text: inTurbo() ? (lab().floors.length === 1 ? "The shaft is open. Take it" : "All " + lab().floors.length + " shafts open. Take every shaft") + " to Lv " + SVT.turboStage(lab()).max.floor + " and the lift and warehouse to Lv " + SVT.turboStage(lab()).max.freight + " to clear the level." : maxedText(lab()) })));
     const n = nf.n;
     if (nf.blocked) {
       return h("div", { class: "floor locked wall" },
@@ -1131,10 +1134,10 @@ window.SVT = window.SVT || {};
           h("div", { class: "actions" }, h("button", { class: "btn fund-cta", onclick: openFunding, text: "Raise " + nf.round.name + " in Funding" }))));
     }
     const btn = bind(h("button", { class: "btn up", onclick: () => SVT.unlockFloor() }), (e) => {
-      setText(e, (inRaid() ? "Unlock Shaft " : "Unlock Floor ") + n + " · $" + fmt(nf.cost)); setDisabled(e, lab().cash < nf.cost);
+      setText(e, (inTurbo() ? "Unlock Shaft " : "Unlock Floor ") + n + " · $" + fmt(nf.cost)); setDisabled(e, lab().cash < nf.cost);
     });
     // v0.41 (user ask): Unlock max opens as many shafts (or floors) as the cash allows, shown once it would open 2+.
-    const many = bind(h("button", { class: "btn up unlock-max", onclick: () => { const k = SVT.unlockMany(); if (k) toast((inRaid() ? "⛏ Opened " + k + " shafts" : "⬆ Unlocked " + k + " floors")); } }), (e) => {
+    const many = bind(h("button", { class: "btn up unlock-max", onclick: () => { const k = SVT.unlockMany(); if (k) toast((inTurbo() ? "⛏ Opened " + k + " shafts" : "⬆ Unlocked " + k + " floors")); } }), (e) => {
       const q = SVT.unlockManyQuote(lab());
       toggle(e, "show", q.count >= 2);
       if (q.count >= 2) setText(e, "Unlock max ×" + q.count + " · $" + fmt(q.cost));
@@ -1228,7 +1231,7 @@ window.SVT = window.SVT || {};
       const top = Object.keys(by).sort((a, b) => by[b] - by[a])[0];
       const where = top === "freight" ? ", mostly the lift" : top === "commercial" ? ", mostly the warehouse" : top ? ", mostly the mines" : "";
       // v0.53.5: Max all can open new floors too
-      const opened = r.order.filter((o) => /^(open|unlock)/.test(o)).length, what = inRaid() ? (opened === 1 ? " shaft" : " shafts") : opened === 1 ? " floor" : " floors";
+      const opened = r.order.filter((o) => /^(open|unlock)/.test(o)).length, what = inTurbo() ? (opened === 1 ? " shaft" : " shafts") : opened === 1 ? " floor" : " floors";
       toast(r.levels || opened ? "⬆ Max all: " + (opened ? "opened " + opened + what + (r.levels ? ", " : "") : "") + (r.levels ? "+" + r.levels + " levels" : "") + " for $" + fmt(r.spent) + (opened ? "" : where) : "Nothing affordable to upgrade right now");
     }, text: "⬆" }), (e) => { const can = SVT.upgradeAllQuote(lab()); toggle(e, "show", can > 0); e.title = can ? "Max all: +" + can + " levels" : ""; });
     return h("div", { class: "jump-btns" }, maxAll, up, down);
@@ -1236,7 +1239,7 @@ window.SVT = window.SVT || {};
 
   // ---------- views ----------
   function labView() {
-    return h("main", { class: "lab-view" + (inRaid() ? " raid" : "") },
+    return h("main", { class: "lab-view" + (inTurbo() ? " turbo" : "") },
       header(),
       surface(),
       building(),
@@ -1246,8 +1249,7 @@ window.SVT = window.SVT || {};
   }
 
   let beatenOpen = false;
-  // v0.52.3 (user: "Islands on the map should also have a drop down", in the rarity drop-down style): each map region
-  // and the Islands list fold. Until you choose, only the region with your current lab is open.
+  // v0.52.3 (user wants every drop-down in the rarity drop-down style): each map region and the Turbo Mine fold. Until you choose, only the region with your current lab is open.
   let mapOpen = null;
   function mapView() {
     const S = SVT.state();
@@ -1269,7 +1271,7 @@ window.SVT = window.SVT || {};
         h("span", { class: "pin-dot" }, h("span", { class: "pin-icon", text: l.icon }), !unlocked ? h("span", { class: "pin-lock", text: "🔒" }) : beaten ? h("span", { class: "pin-lock", text: "🏆" }) : replaying ? h("span", { class: "pin-lock", text: "🔁" }) : null),
         h("span", { class: "pin-label", text: (i + 1) + ". " + l.name }));
     };
-    if (!mapOpen) { const cur = SVT.labDef(S.activeLab); mapOpen = new Set([cur && cur.map ? cur.map : S.activeLab === "raid" ? "isles" : 1]); }
+    if (!mapOpen) { const cur = SVT.labDef(S.activeLab); mapOpen = new Set([cur && cur.map ? cur.map : S.activeLab === "turbo" ? "turbo" : 1]); }
     const region = (key, title, body) => h("details", { class: "fold map-fold", "data-region": key, open: mapOpen.has(key) ? "" : null, ontoggle: (e) => { if (e.currentTarget.open) mapOpen.add(key); else mapOpen.delete(key); } },
       h("summary", { text: title }), body);
     const regionTitle = (m, name) => { const ls = SVT.LABS.map((l, i) => [l, i]).filter(([l]) => (l.map || 1) === m), first = ls[0][1] + 1, last = ls[ls.length - 1][1] + 1;
@@ -1296,7 +1298,7 @@ window.SVT = window.SVT || {};
         // folded away by default; the open/closed choice is kept while you stay in the game.
         beatenRows.length ? h("details", { class: "fold loc-beaten", open: beatenOpen ? "" : null, ontoggle: (e) => { beatenOpen = e.currentTarget.open; } },
           h("summary", { text: "🏆 Beaten labs (" + beatenRows.length + ")" }), h("p", { class: "muted small", text: "Tap one to replay it for another 🪙." }), ...beatenRows) : null,
-        region("isles", "🏝️ Islands (1)", raidCard()),
+        region("turbo", "⚡ Turbo Mine · " + SVT.state().turbo.cleared + " of " + SVT.TURBO.STAGES + " levels", turboCard()),
         h("p", { class: "muted small", text: "Each lab is its own company with 30 floors and its own cash. Up to 5 labs are open at a time: Seed funding opens labs 2 to 5, and beating a lab (raising its IPO) opens a new one, all the way to lab " + SVT.LABS.length + " in Tiny Town." })),
       h("div", { class: "map-wrap" },
         region(1, regionTitle(1, "🌉 Silicon Valley"), h("div", { class: "map" },
@@ -1343,141 +1345,132 @@ window.SVT = window.SVT || {};
       { icon: l.icon, foot: h("div", { class: "panel-foot" }, go) });
   }
 
-  // ---------- Viking Raid ----------
-  // The island card on the map: a separate place with 50 generated mines.
-  function raidCard() {
-    const S = SVT.state(), R = SVT.RAID;
-    const right = h("span", { class: "muted", text: S.raid.cleared >= R.STAGES ? "All " + R.STAGES + " cleared" : "Stage " + SVT.raidNext() + " of " + R.STAGES });
-    return h("button", { class: "loc island", onclick: openRaid },
-      h("span", { class: "lab-icon", text: "⚔️" }),
-      h("span", { class: "loc-name" }, h("b", { text: "Viking Raid" }), h("span", { class: "muted", text: R.BATCHES + " batches of " + R.PER + " mines · 🛡 " + SVT.vikingTokens() + " tokens · ⛵ " + SVT.boatsUnlocked() + " of " + R.BOATS + " boats" })), right);
+  // ---------- Turbo Mine (v0.59.0, js/turbo.js) ----------
+  const tokenName = (id) => { const t = SVT.TURBO.token(id); return t ? t.icon + " " + t.name : id; };
+  const prizeText = (ids) => ids.map(tokenName).join(" + ");
+  // The card on the map: a special mine of 30 levels that pays boost and Time Warp tokens.
+  function turboCard() {
+    const S = SVT.state(), T = SVT.TURBO, done = S.turbo.cleared >= T.STAGES;
+    return h("div", { class: "turbo-cards" },
+      h("button", { class: "loc turbo-loc", onclick: () => openTurbo() },
+        h("span", { class: "lab-icon", text: "⚡" }),
+        h("span", { class: "loc-name" }, h("b", { text: "Turbo Mine" }), h("span", { class: "muted", text: done ? "All " + T.STAGES + " levels cleared · replays pay " + prizeText(T.REPLAY) : "Level " + SVT.turboNext() + " of " + T.STAGES + " · wins " + prizeText(T.PRIZES[SVT.turboNext() - 1]) })),
+        h("span", { class: "muted", text: "Play ›" })),
+      h("button", { class: "loc turbo-loc tokens", onclick: () => openTokens() },
+        h("span", { class: "lab-icon", text: "⏩" }),
+        h("span", { class: "loc-name" }, h("b", { text: "Your tokens (" + SVT.tokenTotal() + ")" }), h("span", { class: "muted", text: "Use them in any lab on the map" })),
+        h("span", { class: "muted", text: "Open ›" })));
   }
-  function stageTime(s) { const t = SVT.RAID.time(s); return t < 3600 ? "~" + Math.round(t / 60) + " min" : "~" + (Math.round(t / 360) / 10) + " h"; }
-  // Stage list: a tab per batch of 50, then the batch's stages: cleared, the next one to raid, and the locked ones.
-  function openRaid(batchPick) {
-    const S = SVT.state(), R = SVT.RAID, next = SVT.raidNext(), cur = S.labs.raid;
-    let pick = cur && !cur.won ? cur.stage : next;
-    let batch = batchPick || R.batchOf(pick);
-    const info = h("div", { class: "raid-info" });
-    const go = h("button", { class: "btn fund-cta big" });
-    const live = () => !!cur && cur.stage === pick && !cur.won;
-    const tabs = h("div", { class: "batch-tabs" }, Array.from({ length: R.BATCHES }, (_, i) => {
-      const b = i + 1, from = i * R.PER, done = Math.max(0, Math.min(R.PER, S.raid.cleared - from)), open = S.raid.cleared >= from;
-      return h("button", { class: "batch-tab" + (open ? "" : " locked"), "data-b": b, "aria-label": "Batch " + b + ": " + R.BATCH_NAMES[i],
-        onclick: () => { if (!open) { toast("🔒 Clear batch " + i + " first"); return; } batch = b; show(); } },
-        h("b", { text: "Batch " + b }), h("span", { text: done + " / " + R.PER }));
-    }));
-    const stages = h("div", { class: "stages" });
-    const show = () => {
-      tabs.querySelectorAll(".batch-tab").forEach((b) => toggle(b, "sel", +b.dataset.b === batch));
-      stages.replaceChildren(...Array.from({ length: R.PER }, (_, i) => {
-        const s = (batch - 1) * R.PER + i + 1, done = s <= S.raid.cleared, open = s <= next;
-        return h("button", {
-          class: "stage" + (done ? " done" : open ? " open" : " locked") + (s === pick ? " sel" : ""), "data-s": s, "aria-label": "Stage " + s + (done ? ", cleared" : open ? "" : ", locked"),
-          onclick: () => { if (!open) { toast("🔒 Clear stage " + (s - 1) + " first"); return; } pick = s; show(); },
-        }, h("span", { text: String(i + 1) }));
-      }));
-      const st = R.stage(pick);
+  const stageTime = (l) => { const t = SVT.TURBO.time(l); return t < 3600 ? "~" + Math.round(t / 60) + " min" : "~" + (Math.round(t / 360) / 10) + " h"; };
+  // Level list: three folds of 10 (the user's drop-down style), each level with its shafts, time and prize.
+  const turboOpen = new Set();
+  function openTurbo(pickIn) {
+    const S = SVT.state(), T = SVT.TURBO, next = SVT.turboNext(), cur = S.labs.turbo;
+    let pick = pickIn || (cur && !cur.won ? cur.stage : next);
+    const live = () => cur && !cur.won && cur.stage === pick;
+    const go = h("button", { class: "btn fund-cta big turbo-go" });
+    const info = h("div", { class: "turbo-info" });
+    const rows = [];
+    const draw = () => {
+      const st = T.stage(pick);
       info.replaceChildren(
-        h("div", { class: "raid-title" }, h("b", { text: "Stage " + pick + ": " + st.name }), h("span", { class: "muted", text: stageTime(pick) })),
-        h("div", { class: "muted small", text: st.batchName + " " + st.level + " of " + R.PER + " · " + st.floors + (st.floors === 1 ? " shaft" : " shafts") + " to Lv " + st.max.floor + ", lift and warehouse to Lv " + st.max.freight + " · 🛡 " + (pick <= S.raid.cleared ? R.TOKENS.replay + " token (replay)" : st.tokens + (st.tokens === 1 ? " token" : " tokens")) }),
-        st.omens.length ? h("ul", { class: "omens" }, st.omens.map((o) => h("li", null, h("b", { text: o.name }), h("span", { class: "muted", text: " · " + o.text })))) : h("p", { class: "muted small", text: "No omens on this mine." }));
-      go.textContent = live() ? "Continue stage " + pick : pick <= S.raid.cleared ? "Raid stage " + pick + " again" : "Raid stage " + pick;
+        h("div", { class: "turbo-title" }, h("b", { text: "Level " + pick + ": " + st.name }), h("span", { class: "muted", text: stageTime(pick) })),
+        h("div", { class: "muted small", text: st.floors + (st.floors === 1 ? " shaft" : " shafts") + " to Lv " + st.max.floor + ", lift and warehouse to Lv " + st.max.freight }),
+        h("div", { class: "turbo-prize" }, h("span", { text: pick <= S.turbo.cleared ? "Replay prize: " : "Prize: " }), h("b", { text: prizeText(pick <= S.turbo.cleared ? T.REPLAY : st.prize) })));
+      go.textContent = live() ? "Continue level " + pick : pick <= S.turbo.cleared ? "Play level " + pick + " again" : "Play level " + pick;
+      rows.forEach((r) => toggle(r, "on", +r.dataset.l === pick));
     };
-    let armed = null;
     go.addEventListener("click", () => {
-      // Starting another stage drops an unfinished one, so that takes a second tap.
-      if (!live() && cur && !cur.won && armed !== pick) { armed = pick; go.textContent = "Tap again: stage " + cur.stage + " progress is lost"; return; }
-      if (live()) SVT.switchLab("raid"); else SVT.startRaid(pick);
-      closeSheet(); setView("lab");
+      if (cur && !cur.won && cur.stage !== pick && !go.dataset.armed) { go.dataset.armed = "1"; go.textContent = "Tap again: level " + cur.stage + " in progress starts over"; return; }
+      closeSheet();
+      if (live()) SVT.switchLab("turbo"); else SVT.startTurbo(pick);
+      setView("lab");
     });
-    show();
-    // v0.42 (user ask): start the Viking journey over without touching the labs. Two taps, like Reset all progress.
-    let resetArmed = false;
-    const resetRaid = h("button", { class: "btn danger small raid-reset", text: "↺ Reset Viking mine only" });
-    resetRaid.addEventListener("click", () => {
-      if (!resetArmed) { resetArmed = true; resetRaid.textContent = "Tap again: back to stage 1, tokens, boats and relics wiped"; return; }
-      SVT.resetRaid(); closeSheet(); setView("home"); toast("⚔️ Viking journey reset: stage 1 awaits");
+    const folds = [0, 1, 2].map((g) => {
+      const from = g * 10 + 1, to = from + 9, cleared = Math.max(0, Math.min(10, S.turbo.cleared - g * 10));
+      const isOpen = turboOpen.size ? turboOpen.has(g) : pick >= from && pick <= to;
+      const list = [];
+      for (let l = from; l <= to; l++) {
+        const done = l <= S.turbo.cleared, open = l <= next, st = T.stage(l);
+        const r = h("button", { class: "turbo-row" + (done ? " done" : open ? " next" : " locked"), "data-l": l, onclick: () => { if (!open) { toast("🔒 Clear level " + (l - 1) + " first"); return; } pick = l; delete go.dataset.armed; draw(); } },
+          h("span", { class: "turbo-n", text: done ? "✓" : String(l) }),
+          h("span", { class: "turbo-name" }, h("b", { text: st.name }), h("small", { text: prizeText(done ? T.REPLAY : st.prize) })),
+          h("span", { class: "muted small", text: open ? stageTime(l) : "🔒" }));
+        rows.push(r); list.push(r);
+      }
+      return h("details", { class: "fold turbo-fold", open: isOpen ? "" : null, ontoggle: (e) => { if (e.currentTarget.open) turboOpen.add(g); else turboOpen.delete(g); } },
+        h("summary", { text: "Levels " + from + "–" + to + " · " + cleared + " of 10 cleared" }), ...list);
     });
-    sheet("Viking Raid", h("div", { class: "sheet-body raid-panel" },
-      h("div", { class: "token-row" }, tokenPill(),
-        h("div", { class: "token-btns" }, h("button", { class: "btn small hoard-btn", onclick: () => SVT.openHoard(), text: "🎰 Hoard" + (SVT.hoardMult() > 1 ? " ⚡×" + SVT.hoardMult() : "") }), h("button", { class: "btn small", onclick: openBoats, text: "⛵ Boats " + SVT.boatsUnlocked() + "/" + R.BOATS }))),
-      h("p", { class: "muted small", text: "Five batches of 50 Viking mines. Stage 1 has one shaft and every stage adds one. Clear a stage by opening every shaft, taking every shaft to Lv 100 and the lift and warehouse to their max: Lv 100 with one shaft, rising to Lv 500 with 50. The lift and warehouse can only go as far as your shafts have got. The further down the map, the pricier the deep shafts and the more bad omens; each batch starts a little harder than the last stage before it. Managers, abilities, Rush boosts and Chip's items all count. Clears pay Viking tokens, which unlock boats for Chip." }),
-      tabs, info, stages, resetRaid), { icon: "⚔️", foot: h("div", { class: "panel-foot" }, go) });
+    draw();
+    sheet("Turbo Mine", h("div", { class: "sheet-body turbo-panel" },
+      h("p", { class: "muted small", text: "A special mine of " + T.STAGES + " levels. Clear a level by opening every shaft and maxing every shaft, the lift and the warehouse. Each first clear wins tokens (better ones deeper in, the most for level 30) to use in your labs: ⚡ ×2, ×4 or ×6 cash for 1, 4 or 8 hours, and ⏩ Time Warps that pay hours of income at once. Replays win " + prizeText(T.REPLAY) + "." }),
+      h("button", { class: "btn small", onclick: () => openTokens(), text: "⏩ Your tokens (" + SVT.tokenTotal() + ") ›" }),
+      info, ...folds), { icon: "⚡", foot: h("div", { class: "panel-foot" }, go) });
   }
-  SVT.openRaid = openRaid;
-  // v0.40 (user: "Viking tokens still feel confusing"): one plain explainer, reachable from every token pill.
-  function tokenHelp() {
-    const R = SVT.RAID, earned = SVT.vikingTokens(), left = SVT.hoardTokens(), spent = earned - left;
-    const row = (icon, title, text) => h("div", { class: "hoard-step" }, h("span", { class: "hoard-step-n", text: icon }), h("div", null, h("b", { text: title }), h("span", { text: text })));
-    sheet("Viking tokens", h("div", { class: "sheet-body token-help" },
-      h("div", { class: "token-sum" },
-        h("div", { class: "token-sum-cell" }, h("b", { text: "🛡 " + left }), h("small", { text: "to spend" })),
-        h("div", { class: "token-sum-cell" }, h("b", { text: String(spent) }), h("small", { text: "spent on spins" })),
-        h("div", { class: "token-sum-cell" }, h("b", { text: String(earned) }), h("small", { text: "earned in all" }))),
-      h("div", { class: "hoard-steps" },
-        row("⚔️", "Earn", "Clear a Viking mine (max every shaft, the lift and the warehouse). Stage 1 pays 1 token; later stages pay up to 5, a replay pays 1."),
-        row("🎰", "Spend", "The Hoard spins tokens for relics. Relics on your longship boost Viking mine income."),
-        row("⛵", "Boats", "Boats unlock by tokens earned in all (" + earned + " so far), so spending never costs you a boat. Next boat at 🛡 " + (SVT.boatsUnlocked() < R.BOATS ? R.boatCost(SVT.boatsUnlocked() + 1) : "—") + ".")),
-      h("p", { class: "muted small", text: "Viking tokens are not Vault coins: coins come from the labs (IPO +" + B.VAULT.COIN_PER_BEAT + ", each funding round +" + B.VAULT.ROUND_COINS + ", a new lab +" + B.VAULT.OPEN_COINS + " wild) and roll Chip's items in the Tech Vault." })),
-      { icon: "🛡", foot: h("div", { class: "panel-foot token-help-foot" },
-        h("button", { class: "btn fund-cta", onclick: () => { closeSheet(); SVT.openHoard(); }, text: "🎰 Spin tokens" }),
-        h("button", { class: "btn", onclick: openBoats, text: "⛵ Boats" })) });
-  }
-  SVT.tokenHelp = tokenHelp;
-  const tokenPill = () => h("button", { class: "token-pill", "aria-label": "How Viking tokens work", onclick: tokenHelp, text: "🛡 " + SVT.hoardTokens() + " to spend · " + SVT.vikingTokens() + " earned ⓘ" });
-  // Boats: the 50 boats Chip can sail, unlocked with Viking tokens. Tap an unlocked boat to sail it.
-  function openBoats() {
-    const R = SVT.RAID, have = SVT.vikingTokens(), top = SVT.boatsUnlocked(), cur = SVT.boatIndex();
-    const cards = SVT.BOATS.map((b) => {
-      const cost = R.boatCost(b.k), open = b.k <= top, on = b.k === cur;
-      return h("button", { class: "boat-card" + (open ? "" : " locked") + (on ? " on" : ""), "aria-label": b.name + (open ? "" : ", locked"),
-        onclick: () => { if (!open) { toast("🔒 " + b.name + " needs 🛡 " + cost + " Viking tokens (you have " + have + ")"); return; } SVT.pickBoat(b.k); openBoats(); render(); } },
-        h("div", { class: "boat-pic", html: SVT.boatSvg(b.k) }),
-        h("b", { text: b.k + ". " + b.name }),
-        h("small", { text: open ? (on ? "⛵ Sailing now" : "Tap to sail") : "🔒 " + cost + " tokens" }));
+  SVT.openTurbo = openTurbo;
+  // Tokens sheet: what's running, then one row per token kind you hold, each with a Use button.
+  function openTokens() {
+    const S = SVT.state(), T = SVT.TURBO;
+    const running = bind(h("div", { class: "token-run" }), (e) => {
+      const b = SVT.tokenBoost(), q = SVT.tokenQueued();
+      toggle(e, "on", !!b);
+      setText(e, b ? "⚡ ×" + b.mult + " cash in every lab · " + SVT.fmtTime(b.left) + " left" + (q - b.left > 1 ? " · then " + SVT.fmtTime(q - b.left) + " more queued" : "") : "No boost running");
     });
-    sheet("Chip's boats", h("div", { class: "sheet-body boats-panel" },
-      h("div", { class: "token-row" }, tokenPill(), h("span", { class: "muted small", text: top + " of " + R.BOATS + " boats unlocked" })),
-      h("p", { class: "muted small", text: "Clearing a Viking mine pays tokens (1 to 5 a stage, more in later batches; a replay pays 1). Boats go by tokens ever earned, so spending tokens on Hoard spins never costs you a boat. Chip sails the boat you pick on the home screen." }),
-      h("button", { class: "btn small", onclick: () => SVT.openHoard(), text: "🎰 Viking Hoard: spin tokens for relics ›" }),
-      h("div", { class: "boat-grid" }, cards)), { icon: "⛵" });
+    const have = T.TOKENS.filter((id) => SVT.tokenCount(id) > 0);
+    const where = SVT.isTurbo(lab()) || SVT.labBeaten(lab()) ? null : def().name;
+    const row = (id) => {
+      const t = T.token(id);
+      return h("div", { class: "token-row2 tk-" + t.kind },
+        h("span", { class: "token-ic", text: t.icon }),
+        h("span", { class: "token-txt" }, h("b", { text: t.name + " ×" + SVT.tokenCount(id) }),
+          h("small", { text: t.kind === "warp" ? (where ? "Pays " + where + " " + t.hours + " h of income now ($" + fmt(SVT.rates(lab()).income * t.hours * 3600) + ")" : "Open one of your labs to use it there") : "×" + t.mult + " cash in every lab for " + t.hours + " h" })),
+        h("button", { class: "btn small fund-cta", disabled: t.kind === "warp" && !where ? "" : null, onclick: () => {
+          const r = SVT.useToken(id);
+          if (!r.ok) { toast(r.msg); return; }
+          toast(t.kind === "warp" ? "⏩ Time Warp! +" + "$" + fmt(r.cash) + " in " + where : "⚡ ×" + t.mult + " boost: +" + t.hours + " h", "big");
+          openTokens();
+        }, text: "Use" }));
+    };
+    sheet("Tokens", h("div", { class: "sheet-body token-panel" },
+      running,
+      have.length ? h("div", { class: "token-list" }, have.map(row)) : h("p", { class: "vault-empty", text: "No tokens yet. Clear Turbo Mine levels to win them." }),
+      h("p", { class: "muted small", text: "Boosts multiply the cash every lab on the map makes (not the Turbo Mine) and stack with Rush, Bug Hunt and Chip's items. Only the strongest boost runs at a time; the others wait their turn, so nothing is wasted, and the same boost again adds its hours. A Time Warp pays the lab you are in." })),
+      { icon: "⏩", foot: h("div", { class: "panel-foot" }, h("button", { class: "btn fund-cta", onclick: () => openTurbo(), text: "⚡ Turbo Mine ›" })) });
   }
-  SVT.openBoats = openBoats;
-  // The clear popup (v0.34.1, user's ask): Viking speak, a big button straight into the next mine. Shown every time a
-  // mine is cleared, whatever screen or panel is open (before, an open panel or the home screen swallowed it). The only
-  // ways out are the next mine and Home (v0.34.2): it cannot be tapped away.
-  const SKALD = ["Skål, jarl! The halls ring with your name.", "Odin's ravens saw it all: the hoard is ours!", "Thor's own thunder could not have dug faster.", "The skalds will sing of this raid for a hundred winters.", "Valhalla's gates creak open a little wider.", "By Fenrir's teeth, what a haul!", "Raise the mead horns! The mine is plundered.", "The jarl's hall grows richer. Onward, to the next fjord!"];
-  function showRaidClear(s, d) {
-    const R = SVT.RAID, last = s >= R.STAGES, boat = SVT.boatIndex(), next = last ? null : R.stage(s + 1);
-    sheet("SKÅL! Stage " + s + " plundered!", h("div", { class: "sheet-body raid-clear" },
-      h("div", { class: "raid-clear-horns", "aria-hidden": "true", text: "🍻⚔️🍻" }),
-      h("p", { class: "raid-clear-say", text: SKALD[s % SKALD.length] }),
-      h("p", { text: last ? "Every one of the " + R.STAGES + " mines on the island is yours. The saga is complete, jarl!" : R.stage(s).name + " is stripped to the bedrock. The longships are ready for " + next.name + "." }),
-      h("p", { class: "muted", text: "🛡 +" + (d && d.tokens || 0) + (d && d.tokens === 1 ? " Viking token" : " Viking tokens") + " · " + SVT.vikingTokens() + " in all · ⛵ sailing " + SVT.BOATS[boat - 1].name + (boat < R.BOATS ? " · next boat at 🛡 " + R.boatCost(boat + 1) : "") }),
-      last ? null : h("button", { class: "btn fund-cta big raid-next", onclick: () => { closeSheet(); SVT.startRaid(s + 1); setView("lab"); }, text: "⚔️ Raid stage " + (s + 1) + ": " + next.name }),
-      h("button", { class: "btn", onclick: () => { closeSheet(); setView("home"); }, text: "🏠 Home" })), { icon: "⚔️", sticky: true }); // v0.34.2: no ✕ and no tap-outside close (the user kept dismissing it by accident)
+  SVT.openTokens = openTokens;
+  // The clear popup: what you won and a big button straight into the next level.
+  function showTurboClear(l, d) {
+    const T = SVT.TURBO, last = l >= T.STAGES, next = last ? null : T.stage(l + 1);
+    sheet("Level " + l + " cleared!", h("div", { class: "sheet-body turbo-clear" },
+      h("div", { class: "turbo-clear-ic", "aria-hidden": "true", text: "⚡🏆⚡" }),
+      h("p", { class: "turbo-clear-say", text: last && d.first ? "The Core is yours: all " + T.STAGES + " levels cleared!" : T.stage(l).name + " is fully charged." }),
+      h("div", { class: "turbo-won" }, h("small", { text: "You won" }), h("b", { text: prizeText(d.prize || []) })),
+      h("div", { class: "turbo-clear-btns" },
+        h("button", { class: "btn fund-cta big", onclick: () => openTokens(), text: "⏩ Use tokens" }),
+        last ? null : h("button", { class: "btn big turbo-next", onclick: () => { closeSheet(); SVT.startTurbo(Math.min(l + 1, SVT.turboNext())); setView("lab"); }, text: "⚡ Level " + (l + 1) + ": " + next.name }),
+        h("button", { class: "btn", onclick: () => { closeSheet(); setView("home"); }, text: "🏠 Home" }))),
+      { icon: "🏆", sticky: true }); // no ✕ and no tap-outside close (v0.34.2: the user kept dismissing it by accident)
   }
-  SVT.showRaidClear = showRaidClear;
+  SVT.showTurboClear = showTurboClear;
 
   // ---------- home screen ----------
-  // The title screen the game opens on: jump back into your lab, or pick the map, Viking Raid or Settings.
+  // The title screen the game opens on: jump back into your lab, or pick the map, the Turbo Mine or Settings.
   // Cartoon title screen, in the style of casual mobile games: a garden in front of the lab, Chip the robot holding
   // up your floor count, round bubbles down the sides, and one big glossy Play button.
   function homeView() {
-    const S = SVT.state(), d = def(), L = lab(), raid = SVT.isRaid(L);
+    const S = SVT.state(), d = def(), L = lab(), turbo = SVT.isTurbo(L);
     const bubble = (cls, icon, label, on, badge) => h("button", { class: "bubble " + cls, onclick: on, "aria-label": label },
       h("span", { class: "bubble-ic", "aria-hidden": "true", text: icon }), h("span", { class: "bubble-label", text: label }),
       badge ? h("span", { class: "bubble-badge", "aria-hidden": "true", text: "!" }) : null);
     const beaten = SVT.labsDone();
-    const raidReady = !S.labs.raid || S.labs.raid.won; // a new stage is waiting
-    // Progress toward beating this lab: funding rounds raised, or the raid stage goal.
-    const prog = raid ? Math.min(1, SVT.raidProgress(L).p) : L.round / B.ROUNDS.length;
-    const progText = raid ? "Stage " + L.stage + " goal " + Math.floor(prog * 100) + "%" : L.round + " / " + B.ROUNDS.length + " rounds";
-    const nextName = raid ? d.name : SVT.nextRound(L) ? "Next: " + SVT.nextRound(L).name : "IPO raised";
+    const turboReady = S.turbo.cleared < SVT.TURBO.STAGES && (!S.labs.turbo || S.labs.turbo.won); // a new level is waiting
+    // Progress toward beating this lab: funding rounds raised, or the Turbo Mine level goal.
+    const prog = turbo ? Math.min(1, SVT.turboProgress(L).p) : L.round / B.ROUNDS.length;
+    const progText = turbo ? "Level " + L.stage + " goal " + Math.floor(prog * 100) + "%" : L.round + " / " + B.ROUNDS.length + " rounds";
+    const nextName = turbo ? d.name : SVT.nextRound(L) ? "Next: " + SVT.nextRound(L).name : "IPO raised";
     const cash = bind(h("b"), (e) => setText(e, fmt(lab().cash)));
     const floors = bind(h("b", { class: "sign-num" }), (e) => popText(e, String(lab().floors.length)));
-    const sign = h("div", { class: "sign" }, h("span", { class: "sign-label", text: raid ? "SHAFTS" : "FLOORS" }), floors);
+    const sign = h("div", { class: "sign" }, h("span", { class: "sign-label", text: turbo ? "SHAFTS" : "FLOORS" }), floors);
     return h("main", { class: "home-view" },
       h("div", { class: "home-bg", "aria-hidden": "true" },
         h("span", { class: "cloud c1" }), h("span", { class: "cloud c2" }), h("span", { class: "cloud c3" }),
@@ -1498,31 +1491,41 @@ window.SVT = window.SVT || {};
       h("div", { class: "home-stage" },
         h("div", { class: "side left" },
           bubble("b-map", "🗺", "Map", () => setView("map")),
-          bubble("b-raid", "⚔️", "Viking Raid", openRaid, raidReady),
-          bubble("b-hoard", "🎰", "Hoard", () => SVT.openHoard(), SVT.hoardTokens() > 0),
+          bubble("b-turbo", "⚡", "Turbo Mine", () => openTurbo(), turboReady),
+          tokenBubble(bubble("b-tokens", "⏩", "Tokens", () => openTokens(), SVT.tokenTotal() > 0)),
           bubble("b-heroes", "🦸", "Heroes", () => SVT.openSupers(), SVT.superCanSpin && SVT.superCanSpin())),
         h("div", { class: "hero" }, sign,
-          h("button", { class: "hero-boat", "aria-label": "Chip's boat: " + SVT.BOATS[SVT.boatIndex() - 1].name, html: SVT.boatSvg(SVT.boatIndex()), onclick: openBoats }),
-          h("div", { class: "hero-bot", html: SVT.mascot("hold") }), wornItems(),
+          wornChip(),
           SVT.vaultMult() > 1 ? h("button", { class: "worn-total", "aria-label": "Item bonus", onclick: () => SVT.openChip(), text: "⚡ ×" + SVT.vaultMult() }) : null),
         h("div", { class: "side right" },
           boostBubble(bubble("b-rush", "🏭", "Rush", SVT.openRush, true), "Rush", SVT.rushLeft, SVT.rushWait, () => SVT.state().rush.mult),
           boostBubble(bubble("b-bugs", "🐛", "Bug Hunt", SVT.openBugs, true), "Bug Hunt", SVT.bugsLeft, SVT.bugsWait, () => SVT.state().bugs.mult),
           bubble("b-vault", "🎁", "Vault", SVT.openVault, SVT.vaultCoins() > 0))),
       h("button", { class: "play-btn", onclick: () => setView("lab") },
-        h("span", { class: "play-tab", text: raid ? "Viking Raid" : d.name }), h("span", { class: "play-word", text: "Play" })),
+        h("span", { class: "play-tab", text: turbo ? "Turbo Mine · Level " + L.stage : d.name }), h("span", { class: "play-word", text: "Play" })),
       h("footer", { class: "home-foot", text: buildTag() }));
   }
 
-  // Chip's collectibles from the Tech Vault, pinned to his slots (hands, hat, neck, and the floor beside him).
-  // The layer sits exactly over Chip's 200x270 box, so each slot's anchor (in his SVG coordinates) lands on his
-  // hand, wrist, head, neck, chest or feet, and the floor slots land on the grass beside him.
-  function wornItems() {
-    return h("div", { class: "worn-layer", "aria-hidden": "false" }, SVT.vaultWorn().map(({ slot, item }) =>
-      h("button", { class: "worn worn-" + slot.id, style: "left:" + (slot.x / 2) + "%;top:" + (slot.y / 2.7) + "%;--ws:" + slot.size + "px;z-index:" + slot.z, "aria-label": slot.name + ": " + SVT.itemName(item),
-        onclick: () => { toast(SVT.itemName(item) + " · " + item.rarity + (item.boost > 1 ? " · ⚡ ×" + item.boost : ""), "big"); SVT.openChip(slot.id); } }, SVT.itemArt(item, "mini"))));
+  // Chip wearing his Tech Vault collectibles (v0.59.0): the items are drawn inside his SVG (SVT.mascot), on the part
+  // of him that wears them. A tap on one names it and opens that slot on the Chip tab.
+  function wornChip() {
+    const worn = SVT.vaultWorn(), bot = h("div", { class: "hero-bot", html: SVT.mascot("hold", worn) });
+    bot.addEventListener("click", (e) => {
+      const g = e.target.closest && e.target.closest(".worn-item");
+      if (!g) return;
+      const w = worn.find((x) => x.slot.id === g.dataset.slot);
+      if (!w) return;
+      toast(SVT.itemName(w.item) + " · " + w.item.rarity + (w.item.boost > 1 ? " · ⚡ ×" + w.item.boost : ""), "big");
+      SVT.openChip(w.slot.id);
+    });
+    return bot;
   }
 
+  // The Tokens bubble shows the running token boost.
+  function tokenBubble(b) {
+    const label = b.querySelector(".bubble-label");
+    return bind(b, () => { const t = SVT.tokenBoost(); setText(label, t ? "×" + t.mult + " " + SVT.boostShort(t.left) : "Tokens"); toggle(b, "boosted", !!t); });
+  }
   // A mini game bubble (Rush, Bug Hunt) shows its boost countdown, and its "!" badge only while a run is ready.
   function boostBubble(b, name, leftFn, waitFn, multFn) {
     const label = b.querySelector(".bubble-label"), badge = b.querySelector(".bubble-badge");
@@ -1613,16 +1616,6 @@ window.SVT = window.SVT || {};
     return b;
   }
   SVT.openSettings = () => openSettings();
-  // v0.42: the Viking-only reset is also in Settings, next to Reset all progress.
-  function viking() {
-    let armed = false;
-    const b = h("button", { class: "btn danger raid-reset", text: "↺ Reset Viking mine only" });
-    b.addEventListener("click", () => {
-      if (!armed) { armed = true; b.textContent = "Tap again: Viking stages, tokens, boats and relics start over (labs stay)"; return; }
-      SVT.resetRaid(); closeSheet(); toast("⚔️ Viking journey reset: stage 1 awaits");
-    });
-    return b;
-  }
   function openSettings() {
     let armed = false;
     const reset = h("button", { class: "btn danger", text: "Reset all progress" });
@@ -1637,7 +1630,6 @@ window.SVT = window.SVT || {};
       saverBtn(),
       h("p", { class: "muted small", text: "Battery Saver keeps your phone cooler: the screen updates less often and animations and glows are turned off. You earn exactly the same." }),
       SVT.cheatBox ? SVT.cheatBox() : null,
-      viking(),
       h("p", { class: "muted", text: "Tap floors, the lift and the warehouse to work them. Tap a dashed seat to hire a manager to automate it and keep earning while you're away (up to 2 hours). Income is limited by the slowest of build, freight and commercial, marked Slowest. Tap a blue Level button for stats and upgrades, and hold Upgrade to keep buying." }),
       h("p", { class: "muted", text: "Every 5 levels unlocks new tech (+10% on floors, +2% on hubs). Levels 10, 25, 50, 100 and beyond are big milestones." }),
       h("p", null, h("a", { href: "https://github.com/bigbriggs52/idle-tap/blob/main/CHANGELOG.md", target: "_blank", rel: "noopener", text: "Changelog" })),
@@ -1714,7 +1706,7 @@ window.SVT = window.SVT || {};
       if (big.length) toast("⭐ " + where + " Lv " + big[big.length - 1].lvl + " milestone: " + multLabel(big[big.length - 1].mult) + (d.kind === "floor" ? " output, new team member" : " capacity"), "big");
       else toast("🔓 " + where + " Lv " + last.lvl + ": " + tierList[(last.lvl / 5) % tierList.length] + " " + multLabel(last.mult));
     }
-    if (type === "floor") { toast((inRaid() ? "New shaft: " : "New floor: ") + productName(d.n)); render(); }
+    if (type === "floor") { toast((inTurbo() ? "New shaft: " : "New floor: ") + productName(d.n)); render(); }
     if (type === "assign" || type === "switch") render();
     if (type === "error") toast("⚠️ Game error (" + d.where + "): " + d.msg + ". A screenshot of this helps fix it.", "big");
     if (type === "hire") { const y = window.scrollY; render(); window.scrollTo(0, y); }
@@ -1722,10 +1714,9 @@ window.SVT = window.SVT || {};
     if (type === "tap") squish(document.querySelector(d.kind === "floor" ? '.floor[data-floor="' + d.n + '"] .scene' : d.kind === "freight" ? ".lift-tower" : ".wh-tower"));
     if (type === "labUnlocked") toast("🗺 New location open on the map: " + d.lab.name, "big");
     if (type === "labBeaten") { toast("🏆 You beat " + d.lab.name + "! +1 🪙 " + d.lab.name + " coin for the Vault" + (d.replay ? "." : ", and a new lab opens."), "big"); setView("map"); }
-    if (type === "raidClear") {
-      toast("⚔️ Viking Raid stage " + d.stage + " cleared!", "big");
-      if (d.tokens) toast("🛡 +" + d.tokens + " Viking " + (d.tokens === 1 ? "token" : "tokens"));
-      setTimeout(() => showRaidClear(d.stage, d), 350); // after the toast lands; replaces whatever panel is open
+    if (type === "turboClear") {
+      toast("⚡ Turbo Mine level " + d.stage + " cleared!", "big");
+      setTimeout(() => showTurboClear(d.stage, d), 350); // after the toast lands; replaces whatever panel is open
     }
   });
 
