@@ -1298,7 +1298,7 @@ window.SVT = window.SVT || {};
         // folded away by default; the open/closed choice is kept while you stay in the game.
         beatenRows.length ? h("details", { class: "fold loc-beaten", open: beatenOpen ? "" : null, ontoggle: (e) => { beatenOpen = e.currentTarget.open; } },
           h("summary", { text: "🏆 Beaten labs (" + beatenRows.length + ")" }), h("p", { class: "muted small", text: "Tap one to replay it for another 🪙." }), ...beatenRows) : null,
-        region("turbo", "⚡ Turbo Mine · " + SVT.state().turbo.cleared + " of " + SVT.TURBO.STAGES + " levels", turboCard()),
+        region("turbo", "⚡ Turbo Mine · " + (SVT.state().turbo.cycle > 1 ? "cycle " + SVT.state().turbo.cycle + " · " : "") + SVT.state().turbo.cleared + " of " + SVT.TURBO.STAGES + " levels", turboCard()),
         h("p", { class: "muted small", text: "Each lab is its own company with 30 floors and its own cash. Up to 5 labs are open at a time: Seed funding opens labs 2 to 5, and beating a lab (raising its IPO) opens a new one, all the way to lab " + SVT.LABS.length + " in Tiny Town." })),
       h("div", { class: "map-wrap" },
         region(1, regionTitle(1, "🌉 Silicon Valley"), h("div", { class: "map" },
@@ -1350,11 +1350,11 @@ window.SVT = window.SVT || {};
   const prizeText = (ids) => ids.map(tokenName).join(" + ");
   // The card on the map: a special mine of 30 levels that pays boost and Time Warp tokens.
   function turboCard() {
-    const S = SVT.state(), T = SVT.TURBO, done = S.turbo.cleared >= T.STAGES;
+    const S = SVT.state(), T = SVT.TURBO, cyc = S.turbo.cycle > 1 ? "Cycle " + S.turbo.cycle + " · " : "";
     return h("div", { class: "turbo-cards" },
       h("button", { class: "loc turbo-loc", onclick: () => openTurbo() },
         h("span", { class: "lab-icon", text: "⚡" }),
-        h("span", { class: "loc-name" }, h("b", { text: "Turbo Mine" }), h("span", { class: "muted", text: done ? "All " + T.STAGES + " levels cleared · replays pay " + prizeText(T.REPLAY) : "Level " + SVT.turboNext() + " of " + T.STAGES + " · wins " + prizeText(T.PRIZES[SVT.turboNext() - 1]) })),
+        h("span", { class: "loc-name" }, h("b", { text: "Turbo Mine" }), h("span", { class: "muted", text: cyc + "Level " + SVT.turboNext() + " of " + T.STAGES + " · " + T.shafts(SVT.turboNext()) + " shafts · wins " + prizeText(T.PRIZES[SVT.turboNext() - 1]) })),
         h("span", { class: "muted", text: "Play ›" })),
       h("button", { class: "loc turbo-loc tokens", onclick: () => openTokens() },
         h("span", { class: "lab-icon", text: "⏩" }),
@@ -1403,7 +1403,7 @@ window.SVT = window.SVT || {};
     });
     draw();
     sheet("Turbo Mine", h("div", { class: "sheet-body turbo-panel" },
-      h("p", { class: "muted small", text: "A special mine of " + T.STAGES + " levels. Clear a level by opening every shaft and maxing every shaft, the lift and the warehouse. Each first clear wins tokens (better ones deeper in, the most for level 30) to use in your labs: ⚡ ×2, ×4 or ×6 cash for 1, 4 or 8 hours, and ⏩ Time Warps that pay hours of income at once. Replays win " + prizeText(T.REPLAY) + "." }),
+      h("p", { class: "muted small", text: "A special mine of " + T.STAGES + " levels: 10 shafts to start, 5 more every 6 levels, up to 30. Clear a level by opening every shaft and maxing every shaft, the lift and the warehouse. After level 30 the mine starts over at level 1" + (S.turbo.cycle > 1 ? " (you are on cycle " + S.turbo.cycle + ")" : "") + " and pays every prize again. Each first clear wins tokens (better ones deeper in, the most for level 30) to use in your labs: ⚡ ×2, ×4 or ×6 cash for 1, 4 or 8 hours, and ⏩ Time Warps that pay hours of income at once. Replays win " + prizeText(T.REPLAY) + "." }),
       h("button", { class: "btn small", onclick: () => openTokens(), text: "⏩ Your tokens (" + SVT.tokenTotal() + ") ›" }),
       info, ...folds), { icon: "⚡", foot: h("div", { class: "panel-foot" }, go) });
   }
@@ -1440,14 +1440,14 @@ window.SVT = window.SVT || {};
   SVT.openTokens = openTokens;
   // The clear popup: what you won and a big button straight into the next level.
   function showTurboClear(l, d) {
-    const T = SVT.TURBO, last = l >= T.STAGES, next = last ? null : T.stage(l + 1);
+    const T = SVT.TURBO, last = l >= T.STAGES, nextL = last ? (d.cycleDone ? 1 : 0) : l + 1, next = nextL ? T.stage(nextL) : null;
     sheet("Level " + l + " cleared!", h("div", { class: "sheet-body turbo-clear" },
       h("div", { class: "turbo-clear-ic", "aria-hidden": "true", text: "⚡🏆⚡" }),
-      h("p", { class: "turbo-clear-say", text: last && d.first ? "The Core is yours: all " + T.STAGES + " levels cleared!" : T.stage(l).name + " is fully charged." }),
+      h("p", { class: "turbo-clear-say", text: last && d.first ? "The Core is yours: all " + T.STAGES + " levels cleared! Cycle " + d.cycle + " starts at level 1, with every prize up for grabs again." : T.stage(l).name + " is fully charged." }),
       h("div", { class: "turbo-won" }, h("small", { text: "You won" }), h("b", { text: prizeText(d.prize || []) })),
       h("div", { class: "turbo-clear-btns" },
         h("button", { class: "btn fund-cta big", onclick: () => openTokens(), text: "⏩ Use tokens" }),
-        last ? null : h("button", { class: "btn big turbo-next", onclick: () => { closeSheet(); SVT.startTurbo(Math.min(l + 1, SVT.turboNext())); setView("lab"); }, text: "⚡ Level " + (l + 1) + ": " + next.name }),
+        !next ? null : h("button", { class: "btn big turbo-next", onclick: () => { closeSheet(); SVT.startTurbo(Math.min(nextL, SVT.turboNext())); setView("lab"); }, text: "⚡ Level " + nextL + ": " + next.name }),
         h("button", { class: "btn", onclick: () => { closeSheet(); setView("home"); }, text: "🏠 Home" }))),
       { icon: "🏆", sticky: true }); // no ✕ and no tap-outside close (v0.34.2: the user kept dismissing it by accident)
   }

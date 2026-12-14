@@ -208,7 +208,7 @@ window.SVT = window.SVT || {};
 
   // ---------- Turbo Mine (v0.59.0, js/turbo.js) ----------
   // Levels cleared, the tokens won (id -> count) and the hours left on each boost (mult -> seconds).
-  function newTurbo() { return { cleared: 0, tokens: {}, boost: {}, v: 1 }; }
+  function newTurbo() { return { cleared: 0, cycle: 1, tokens: {}, boost: {}, v: 1 }; }
   SVT.isTurbo = (lab) => !!lab && lab.id === "turbo";
   // What the hub formulas take for the Turbo Mine (the level's lift and warehouse scaling), false in the labs.
   SVT.hubTurbo = (lab) => (SVT.isTurbo(lab) ? SVT.turboStage(lab).hubK : false);
@@ -574,7 +574,11 @@ window.SVT = window.SVT || {};
       S.turbo.cleared = Math.max(S.turbo.cleared, lab.stage);
       SVT.giveTokens(prize);
       if (first && SVT.superCoinsAdd) SVT.superCoinsAdd(SVT.SUPER.TURBO_COINS);
-      emit("turboClear", { stage: lab.stage, prize, first });
+      // v0.60.0 (user: "until 30, then do it again"): clearing level 30 starts a new cycle at level 1, where every
+      // level pays its first-clear prize again.
+      const cycleDone = S.turbo.cleared >= SVT.TURBO.STAGES;
+      if (cycleDone) { S.turbo.cleared = 0; S.turbo.cycle = (S.turbo.cycle || 1) + 1; }
+      emit("turboClear", { stage: lab.stage, prize, first, cycleDone, cycle: S.turbo.cycle || 1 });
     }
     return earned;
   }
@@ -1205,6 +1209,7 @@ window.SVT = window.SVT || {};
     if (!S.turbo) S.turbo = newTurbo();
     if (!S.turbo.tokens) S.turbo.tokens = {};
     if (!S.turbo.boost) S.turbo.boost = {};
+    if (!S.turbo.cycle) S.turbo.cycle = 1;
     if (!S.rush) S.rush = newRush(); // v0.16 adds Assembly Line Rush
     if (!S.bugs) S.bugs = newRush(); // v0.37 adds Bug Hunt
     if (!S.vault) S.vault = newVault(); // v0.17 adds the Tech Vault

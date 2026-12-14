@@ -2,6 +2,12 @@
 
 Every update gets a version number. The game shows its version in Settings and at the bottom of each screen.
 
+## v0.60.0 (2026-12-14)
+
+- Turbo Mine has many more shafts: 10 at level 1, 15 from level 7, 20 from level 13, 25 from level 19 and 30 from level 25. The hub's max level grows with the shaft count (Lv 50 to Lv 200).
+- After level 30 the Turbo Mine starts over at level 1 in a new cycle, and every level's first-clear prize pays again. The cycle number shows on the map card and the level list.
+- 30 Turbo products (one per shaft), and level times refit so they still run from about 5 minutes (level 1) to about 1 hour (level 30).
+
 ## v0.59.0 (2026-12-12)
 - **Smoother progression through the mines.** Each mine was 7% harder than the one before, which compounds: lab 30 took about 15 hours, lab 50 about 57 hours and lab 90 over a month. Now every mine takes the same extra time as the one before it, about 15 minutes more for an efficient player: Garage HQ about 2 hours, lab 30 about 9.5 hours, lab 90 about 24 hours and lab 130 about 34 hours.
 - **Even funding rounds.** The rounds used to come in bursts: Series B flew by and the IPO dragged, and in later labs Seed took three times as long as Series D. The round multipliers are now x3, x7.5, x16, x40 and x150 (IPO x600), fitted so every round takes about the same time in every lab and the IPO about twice that.
