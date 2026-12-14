@@ -2,7 +2,10 @@
 // x6 and time warp tokens you can apply in the main map. The multipliers can be for 1 hr, 4 hr and 8 hr"). It replaces
 // Viking Raid (user: "get rid of the viking mine and viking stuff, it isn't great").
 // A separate mine of 30 levels on the same engine as the labs (shafts, lift, warehouse, managers, abilities, Rush, Bug
-// Hunt and Chip's items all count; tokens don't). No funding rounds. Level l has 1 + floor((l-1)/3) shafts (1 to 10).
+// Hunt and Chip's items all count; tokens don't). No funding rounds. v0.60.0 (user: "I want at least 10 to start, then
+// 15 after like 10 levels, then 20, and so on until 30, then do it again"): levels 1-6 have 10 shafts, 7-12 15, 13-18
+// 20, 19-24 25 and 25-30 30 (was 1 to 10). After level 30 the mine starts over at level 1 (a new cycle) and every
+// level pays its first-clear prize again.
 // A level is cleared by opening every shaft and taking every shaft, the lift and the warehouse to the level's max.
 // Every first clear pays the tokens in PRIZES (better ones deeper in, the most for level 30); a replay pays REPLAY.
 // Tokens are kept in S.turbo.tokens and used from the Tokens sheet on the main map:
@@ -15,8 +18,10 @@ window.SVT = window.SVT || {};
   const NAMES = ["Spark Plug", "Copper Pit", "Coil Cave", "Static Den", "Volt Vault", "Amp Alley", "Ohm Hollow", "Dynamo Dig", "Flux Field", "Surge Shaft",
     "Circuit Canyon", "Ion Inlet", "Tesla Tunnel", "Magnet Mine", "Arc Abyss", "Reactor Ridge", "Plasma Pit", "Quantum Quarry", "Photon Falls", "Turbine Trench",
     "Lightning Lode", "Nova Nook", "Fusion Fault", "Hyper Hollow", "Warp Well", "Chrono Cavern", "Overdrive Deep", "Singularity Seam", "Time Rift", "The Core"];
-  const PRODUCTS = ["Copper coils", "Capacitors", "Batteries", "Turbine blades", "Fuel cells", "Power cores", "Plasma tubes", "Fusion cells", "Overclock chips", "Time crystals"];
-  const TIERS = ["Low Voltage", "High Voltage", "Fusion Core"];
+  const PRODUCTS = ["Copper coils", "Capacitors", "Batteries", "Resistors", "Spark plugs", "Fuses", "Relays", "Transformers", "Solar cells", "Dynamos",
+    "Turbine blades", "Fuel cells", "Power cores", "Magnet coils", "Tesla coils", "Ion drives", "Plasma tubes", "Laser diodes", "Arc reactors", "Fusion cells",
+    "Overclock chips", "Quantum bits", "Photon cannons", "Gravity wells", "Warp coils", "Time crystals", "Antimatter pods", "Dark matter", "Star cores", "Big Bang sparks"];
+  const TIERS = ["Low Voltage", "High Voltage", "Fusion Core"]; // shafts 1-10, 11-20, 21-30
   const TEAMS = ["Sparks", "Volts", "Megawatts"];
   // Token ids: "x<mult>_<hours>" for boosts, "warp_<hours>" for Time Warps.
   const P = (...ids) => ids;
@@ -25,10 +30,10 @@ window.SVT = window.SVT || {};
     SIM_BOOST: 10, // the pacing sim plays with a steady x10 cash boost (Rush, Bug Hunt and Chip's items)
     // Target clear time for an efficient player with SIM_BOOST: 5 minutes for level 1 up to 1 hour for level 30.
     time: (l) => 300 * Math.pow(12, (l - 1) / 29),
-    shafts: (l) => 1 + Math.floor((l - 1) / 3),
-    // Shafts go to Lv 25 (levels 1-10), 50 (11-20) or 75 (21-30); the lift and warehouse from Lv 50 (one shaft) to
-    // Lv 200 (ten), and while you play only as far as the shafts need (SVT.hubGate).
-    max: (l) => { const f = 25 * (1 + Math.floor((l - 1) / 10)), hub = 10 * Math.round((50 + (150 * (T.shafts(l) - 1)) / 9) / 10); return { floor: f, freight: hub, commercial: hub }; },
+    shafts: (l) => Math.min(30, 10 + 5 * Math.floor((l - 1) / 6)),
+    // Shafts go to Lv 25 (levels 1-10), 50 (11-20) or 75 (21-30); the lift and warehouse from Lv 50 (10 shafts) to
+    // Lv 200 (30), and while you play only as far as the shafts need (SVT.hubGate).
+    max: (l) => { const f = 25 * (1 + Math.floor((l - 1) / 10)), hub = 10 * Math.round((50 + (150 * (T.shafts(l) - 10)) / 20) / 10); return { floor: f, freight: hub, commercial: hub }; },
     GROWTH: { floor: SVT.B.FLOOR_GROWTH },
     STEP: 1.4, // each deeper shaft costs and earns 1.4x the one above
     valueStep: () => T.STEP,
@@ -47,7 +52,7 @@ window.SVT = window.SVT || {};
     REPLAY: P("x2_1"),
     TOKENS: ["x2_1", "x2_4", "x2_8", "x4_1", "x4_4", "x4_8", "x6_1", "x6_4", "x6_8", "warp_1", "warp_4", "warp_8"],
     // Price scale per level, from tests/turbo-goals.mjs (the pacing sim fitted to each level's target time).
-    SCALES: [26, 28, 31, 22, 24, 26, 25, 27, 33, 26, 32, 35, 34, 38, 47, 47, 51, 56, 57, 64, 61, 66, 72, 79, 83, 91, 97, 98, 110, 130],
+    SCALES: [4.1, 5.3, 7, 8.2, 9.9, 11, 5.6, 7.3, 9.5, 11, 12, 15, 11, 15, 16, 18, 20, 22, 18, 20, 22, 25, 27, 29, 28, 30, 33, 37, 42, 46],
   };
   T.token = (id) => {
     const m = /^(x(\d)|warp)_(\d)$/.exec(id || "");
@@ -84,7 +89,7 @@ window.SVT = window.SVT || {};
   // What the UI shows for the Turbo Mine, shaped like an entry in SVT.LABS.
   T.def = (l) => {
     const st = T.stage(l);
-    return { id: "turbo", name: st.name, stageName: "Level " + l + ": " + st.name, theme: "Turbo Mine", icon: "⚡", crew: ["Spark", "Lift Tech", "Courier"], teams: TEAMS, tiers: TIERS, products: PRODUCTS, tierOf: (n) => Math.min(TIERS.length - 1, Math.floor((n - 1) / 4)) };
+    return { id: "turbo", name: st.name, stageName: "Level " + l + ": " + st.name, theme: "Turbo Mine", icon: "⚡", crew: ["Spark", "Lift Tech", "Courier"], teams: TEAMS, tiers: TIERS, products: PRODUCTS, tierOf: (n) => Math.min(TIERS.length - 1, Math.floor((n - 1) / 10)) };
   };
 
   SVT.TURBO = T;

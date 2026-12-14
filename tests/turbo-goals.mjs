@@ -13,7 +13,8 @@ const clear = (l) => {
   return play(SVT, lab, (x) => SVT.turboProgress(x).p >= 1, T.time(l) * 20).t;
 };
 let bad = 0;
-for (let l = 1; l <= T.STAGES; l++) {
+const FROM = +(process.env.FROM || 1), TO = +(process.env.TO || T.STAGES);
+for (let l = FROM; l <= TO; l++) {
   const st = T.stage(l), goal = T.time(l);
   let k = st.diff.scale, t = clear(l);
   if (!process.env.CHECK) for (let pass = 0; pass < 12 && Math.abs(t / goal - 1) > 0.03; pass++) { k *= goal / t; st.diff.scale = k; t = clear(l); }

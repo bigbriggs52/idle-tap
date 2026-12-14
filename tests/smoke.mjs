@@ -512,6 +512,7 @@ await page.screenshot({ path: out + "/11-turbo-level.png" });
 const capped = await page.evaluate(() => {
   const L = SVT.lab(), max = SVT.turboStage(L).max.freight;
   SVT.debug.addCash(1e15);
+  SVT.unlockMany(); // v0.60.0: level 1 has 10 shafts
   SVT.state().buy = "max";
   const q = SVT.quote(L, "freight", 0);
   L.floors.forEach((f, i) => SVT.upgrade("floor", i + 1));
@@ -538,8 +539,8 @@ if (!noZoom.meta.includes("maximum-scale=1") || !noZoom.meta.includes("user-scal
 const stickyClear = await page.evaluate(() => ({ up: !!document.querySelector(".turbo-clear"), x: !!document.querySelector("#sheet .x-btn"), home: [...document.querySelectorAll(".turbo-clear .btn")].some((b) => b.textContent.includes("Home")) }));
 if (!stickyClear.up || stickyClear.x || !stickyClear.home) errors.push("Turbo clear popup should be sticky with a Home button: " + JSON.stringify(stickyClear));
 // Turbo design: 30 levels, 1 to 10 shafts, 5 min to 1 h, prizes for every level, level 30 the biggest
-const tdesign = await page.evaluate(() => { const T = SVT.TURBO; return { n: T.STAGES, prizes: T.PRIZES.length, s1: T.shafts(1), s30: T.shafts(30), t1: T.time(1), t30: Math.round(T.time(30)), last: T.PRIZES[29].length, scales: T.SCALES.length, ok: T.PRIZES.flat().every((id) => T.token(id)), names: new Set(Array.from({ length: 30 }, (_, i) => T.stage(i + 1).name)).size }; });
-if (tdesign.n !== 30 || tdesign.prizes !== 30 || tdesign.s1 !== 1 || tdesign.s30 !== 10 || tdesign.t1 !== 300 || tdesign.t30 !== 3600 || tdesign.last < 3 || tdesign.scales !== 30 || !tdesign.ok || tdesign.names !== 30) errors.push("Turbo design wrong " + JSON.stringify(tdesign));
+const tdesign = await page.evaluate(() => { const T = SVT.TURBO; return { n: T.STAGES, prizes: T.PRIZES.length, s1: T.shafts(1), s7: T.shafts(7), s30: T.shafts(30), t1: T.time(1), t30: Math.round(T.time(30)), last: T.PRIZES[29].length, scales: T.SCALES.length, ok: T.PRIZES.flat().every((id) => T.token(id)), names: new Set(Array.from({ length: 30 }, (_, i) => T.stage(i + 1).name)).size }; });
+if (tdesign.n !== 30 || tdesign.prizes !== 30 || tdesign.s1 !== 10 || tdesign.s30 !== 30 || tdesign.s7 !== 15 || tdesign.t1 !== 300 || tdesign.t30 !== 3600 || tdesign.last < 3 || tdesign.scales !== 30 || !tdesign.ok || tdesign.names !== 30) errors.push("Turbo design wrong " + JSON.stringify(tdesign));
 // Tokens: boosts multiply lab cash (not the Turbo Mine), the strongest runs first and the others wait, a Time Warp
 // pays the lab you're in N hours of income, replays pay x2 1 h
 const tok = await page.evaluate(() => {
@@ -566,7 +567,23 @@ const tsheet = await page.evaluate(() => ({ rows: document.querySelectorAll("#sh
 if (tsheet.rows !== 2 || !/×2 cash in every lab/.test(tsheet.run)) errors.push("Tokens sheet wrong " + JSON.stringify(tsheet));
 await page.click("#sheet .token-row2.tk-boost .btn"); await page.waitForTimeout(250);
 if ((await page.evaluate(() => SVT.tokenCount("x4_4") + "|" + SVT.tokenBoost().mult)) !== "1|4") errors.push("Tokens sheet Use button did not apply the boost");
-await page.evaluate(() => { SVT.state().turbo.boost = {}; SVT.switchLab("turbo"); SVT.showTurboClear(1, { prize: ["x2_1"], first: true }); });
+// v0.60.0: clearing level 30 starts cycle 2 at level 1, where first-clear prizes pay again
+const tcyc = await page.evaluate(() => {
+  const S = SVT.state(), keepT = Object.assign({}, S.turbo.tokens), keepC = S.turbo.cleared;
+  S.turbo.cleared = 29; SVT.startTurbo(30); const L = SVT.lab(); L.cash = 1e300; SVT.unlockMany(); S.buy = "max";
+  for (let k = 0; k < 4; k++) { L.floors.forEach((f, i) => SVT.upgrade("floor", i + 1)); SVT.upgrade("freight", 0); SVT.upgrade("commercial", 0); }
+  SVT.tick(1);
+  const out = { won: L.won, cycle: S.turbo.cycle, cleared: S.turbo.cleared, next: SVT.turboNext(), floors: L.floors.length, got: SVT.tokenCount("warp_8") };
+  S.turbo.cycle = 1; S.turbo.cleared = keepC; S.turbo.tokens = keepT;
+  return out;
+});
+console.log("turbo cycle", JSON.stringify(tcyc));
+if (!tcyc.won || tcyc.cycle !== 2 || tcyc.cleared !== 0 || tcyc.next !== 1 || tcyc.floors !== 30 || !(tcyc.got >= 2)) errors.push("Turbo cycle after level 30 wrong " + JSON.stringify(tcyc));
+await page.waitForTimeout(800); // the level-30 clear opens its popup after a short delay
+await page.evaluate(() => { SVT.closeSheet && SVT.closeSheet(); SVT.state().turbo.boost = {}; SVT.startTurbo(1); });
+await page.waitForTimeout(500);
+await page.evaluate(() => { SVT.closeSheet && SVT.closeSheet(); SVT.showTurboClear(1, { prize: ["x2_1"], first: true }); });
+await page.waitForTimeout(400);
 await page.click("text=Level 2:");
 await page.waitForTimeout(300);
 if ((await page.evaluate(() => SVT.lab().stage)) !== 2) errors.push("Level 2 did not open after clearing");
@@ -593,16 +610,16 @@ const errChk = await page.evaluate(async () => {
 console.log("errors caught", JSON.stringify(errChk));
 if (!errChk.err || !errChk.shown || !errChk.still) errors.push("Lab step errors not caught or shown (v0.46.3): " + JSON.stringify(errChk));
 await page.evaluate(() => { SVT.lastError = null; });
-// v0.41: Unlock max opens shafts while the cash lasts (Turbo level 4 has one more shaft to open), and stops at the last one
+// v0.41: Unlock max opens shafts while the cash lasts (Turbo level 4 has 10 shafts to open), and stops at the last one
 await page.evaluate(() => { const S = SVT.state(); S.turbo.cleared = Math.max(S.turbo.cleared, 3); SVT.startTurbo(4); }); await page.waitForTimeout(300);
 const unlock = await page.evaluate(() => {
   const L = SVT.lab(), btn = !!document.querySelector(".btn.unlock-max");
   L.cash = 1e12;
   const q = SVT.unlockManyQuote(L), f0 = L.floors.length, k = SVT.unlockMany(), nf = SVT.nextFloor(L);
-  return { q: q.count, cost: q.cost, k, grew: L.floors.length - f0, stopped: !nf, again: SVT.unlockMany(), btn, floors: L.floors.length };
+  return { q: q.count, cost: q.cost, k, grew: L.floors.length - f0, stopped: !nf, again: SVT.unlockMany(), btn, floors: L.floors.length, want: SVT.turboStage(L).floors };
 });
 console.log("unlock", JSON.stringify(unlock));
-if (!(unlock.q >= 1) || unlock.k !== unlock.q || unlock.grew !== unlock.k || !unlock.stopped || unlock.again !== 0 || !unlock.btn || unlock.floors !== 2 || !(unlock.cost > 0)) errors.push("Unlock max wrong (v0.41): " + JSON.stringify(unlock));
+if (!(unlock.q >= 1) || unlock.k !== unlock.q || unlock.grew !== unlock.k || !unlock.stopped || unlock.again !== 0 || !unlock.btn || unlock.floors !== unlock.want || !(unlock.cost > 0)) errors.push("Unlock max wrong (v0.41): " + JSON.stringify(unlock));
 await page.evaluate(() => { SVT.lab().cash = 0; });
 await page.evaluate(() => SVT.switchLab("garage"));
 // opening a Level panel always starts on Next (up to the next unlock)
