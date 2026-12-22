@@ -9,7 +9,8 @@ import { TABLE } from "./icon-map.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(process.env.ICON_PKGS ? join(process.env.ICON_PKGS, "x.js") : import.meta.url);
-const SETS = { mdi: "Material Design Icons (Apache 2.0)", "game-icons": "Game Icons (CC BY 3.0)", tabler: "Tabler (MIT)", "icon-park": "IconPark (Apache 2.0)", ph: "Phosphor (MIT)" };
+const SETS = { mdi: "Material Design Icons (Apache 2.0)", "game-icons": "Game Icons (CC BY 3.0)", tabler: "Tabler (MIT)", "icon-park": "IconPark (Apache 2.0)", ph: "Phosphor (MIT)",
+  "fluent-emoji-high-contrast": "Fluent Emoji High Contrast (MIT)", "material-symbols": "Material Symbols (Apache 2.0)", "fa6-solid": "Font Awesome (CC BY 4.0)", lucide: "Lucide (ISC)", healthicons: "Health Icons (MIT)" };
 const sets = {};
 for (const s of Object.keys(SETS)) sets[s] = require("@iconify-json/" + s + "/icons.json");
 

@@ -2,6 +2,12 @@
 
 Every update gets a version number. The game shows its version in Settings and at the bottom of each screen.
 
+## v0.61.0 (2026-12-22)
+
+- **New map: Neon City (labs 131–150)**, a future city at night: Hover Garage, Robo Diner, Holo Mall, Sky Taxi Depot, Synth Studio, Drone Post, Cyber Gym, Maglev Station, Vertical Farm, Smart Hotel, eSports Tower, Data Bank, Robot Pet Shop, AI Clinic, Neon Cinema, Night Market, Fusion Plant, City Control, Sky Park and Neon Spire.
+- Every new lab has 30 products with their own Vault pictures (4,500 distinct pictures in all), its own manager look and its own floor effects. Five more open icon sets (Fluent Emoji High Contrast, Material Symbols, Font Awesome, Lucide, Health Icons) supply the new pictures.
+- The new labs follow the usual pacing: each one takes about 15 minutes longer than the one before (lab 131 about 35 h, lab 150 about 39 h). They open the usual way, one new lab each time you beat a lab.
+
 ## v0.60.1 (2026-12-22)
 
 - **Turbo Mine is much harder** (you said it was way too easy). Levels were priced for a player with a x10 cash boost, but Rush (up to x5) and Bug Hunt (up to x3) alone make x15, and Chip's items multiply on top, so real runs cleared far faster than planned. Prices are now set for a x50 boost, and the target times doubled: about 10 minutes for level 1 up to about 2 hours for level 30. Levels you already cleared stay cleared, and your tokens are untouched.
