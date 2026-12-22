@@ -27,9 +27,12 @@ window.SVT = window.SVT || {};
   const P = (...ids) => ids;
   const T = {
     STAGES: 30,
-    SIM_BOOST: 10, // the pacing sim plays with a steady x10 cash boost (Rush, Bug Hunt and Chip's items)
-    // Target clear time for an efficient player with SIM_BOOST: 5 minutes for level 1 up to 1 hour for level 30.
-    time: (l) => 300 * Math.pow(12, (l - 1) / 29),
+    // v0.60.1 (user: "Turbo mine is way too easy"): the sim plays with a steady x50 cash boost (was x10). Rush x5 and
+    // Bug Hunt x3 alone make x15, and Chip's items multiply on top, so real players cleared levels many times faster
+    // than the targets. Targets doubled too.
+    SIM_BOOST: 50,
+    // Target clear time for an efficient player with SIM_BOOST: 10 minutes for level 1 up to 2 hours for level 30.
+    time: (l) => 600 * Math.pow(12, (l - 1) / 29),
     shafts: (l) => Math.min(30, 10 + 5 * Math.floor((l - 1) / 6)),
     // Shafts go to Lv 25 (levels 1-10), 50 (11-20) or 75 (21-30); the lift and warehouse from Lv 50 (10 shafts) to
     // Lv 200 (30), and while you play only as far as the shafts need (SVT.hubGate).
@@ -52,7 +55,7 @@ window.SVT = window.SVT || {};
     REPLAY: P("x2_1"),
     TOKENS: ["x2_1", "x2_4", "x2_8", "x4_1", "x4_4", "x4_8", "x6_1", "x6_4", "x6_8", "warp_1", "warp_4", "warp_8"],
     // Price scale per level, from tests/turbo-goals.mjs (the pacing sim fitted to each level's target time).
-    SCALES: [4.1, 5.3, 7, 8.2, 9.9, 11, 5.6, 7.3, 9.5, 11, 12, 15, 11, 15, 16, 18, 20, 22, 18, 20, 22, 25, 27, 29, 28, 30, 33, 37, 42, 46],
+    SCALES: [81, 88, 96, 100, 110, 120, 100, 110, 120, 130, 130, 160, 140, 160, 170, 190, 210, 230, 200, 230, 250, 270, 310, 350, 320, 370, 420, 470, 580, 700],
   };
   T.token = (id) => {
     const m = /^(x(\d)|warp)_(\d)$/.exec(id || "");

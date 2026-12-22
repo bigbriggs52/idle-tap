@@ -2,6 +2,10 @@
 
 Every update gets a version number. The game shows its version in Settings and at the bottom of each screen.
 
+## v0.60.1 (2026-12-22)
+
+- **Turbo Mine is much harder** (you said it was way too easy). Levels were priced for a player with a x10 cash boost, but Rush (up to x5) and Bug Hunt (up to x3) alone make x15, and Chip's items multiply on top, so real runs cleared far faster than planned. Prices are now set for a x50 boost, and the target times doubled: about 10 minutes for level 1 up to about 2 hours for level 30. Levels you already cleared stay cleared, and your tokens are untouched.
+
 ## v0.60.0 (2026-12-14)
 
 - Turbo Mine has many more shafts: 10 at level 1, 15 from level 7, 20 from level 13, 25 from level 19 and 30 from level 25. The hub's max level grows with the shaft count (Lv 50 to Lv 200).

@@ -538,9 +538,9 @@ const noZoom = await page.evaluate(() => ({ meta: document.querySelector('meta[n
 if (!noZoom.meta.includes("maximum-scale=1") || !noZoom.meta.includes("user-scalable=no") || noZoom.ta !== "pan-x pan-y" || !noZoom.js) errors.push("Pinch zoom not disabled: " + JSON.stringify(noZoom));
 const stickyClear = await page.evaluate(() => ({ up: !!document.querySelector(".turbo-clear"), x: !!document.querySelector("#sheet .x-btn"), home: [...document.querySelectorAll(".turbo-clear .btn")].some((b) => b.textContent.includes("Home")) }));
 if (!stickyClear.up || stickyClear.x || !stickyClear.home) errors.push("Turbo clear popup should be sticky with a Home button: " + JSON.stringify(stickyClear));
-// Turbo design: 30 levels, 1 to 10 shafts, 5 min to 1 h, prizes for every level, level 30 the biggest
+// Turbo design: 30 levels, 10 to 30 shafts, 10 min to 2 h (v0.60.1), prizes for every level, level 30 the biggest
 const tdesign = await page.evaluate(() => { const T = SVT.TURBO; return { n: T.STAGES, prizes: T.PRIZES.length, s1: T.shafts(1), s7: T.shafts(7), s30: T.shafts(30), t1: T.time(1), t30: Math.round(T.time(30)), last: T.PRIZES[29].length, scales: T.SCALES.length, ok: T.PRIZES.flat().every((id) => T.token(id)), names: new Set(Array.from({ length: 30 }, (_, i) => T.stage(i + 1).name)).size }; });
-if (tdesign.n !== 30 || tdesign.prizes !== 30 || tdesign.s1 !== 10 || tdesign.s30 !== 30 || tdesign.s7 !== 15 || tdesign.t1 !== 300 || tdesign.t30 !== 3600 || tdesign.last < 3 || tdesign.scales !== 30 || !tdesign.ok || tdesign.names !== 30) errors.push("Turbo design wrong " + JSON.stringify(tdesign));
+if (tdesign.n !== 30 || tdesign.prizes !== 30 || tdesign.s1 !== 10 || tdesign.s30 !== 30 || tdesign.s7 !== 15 || tdesign.t1 !== 600 || tdesign.t30 !== 7200 || tdesign.last < 3 || tdesign.scales !== 30 || !tdesign.ok || tdesign.names !== 30) errors.push("Turbo design wrong " + JSON.stringify(tdesign));
 // Tokens: boosts multiply lab cash (not the Turbo Mine), the strongest runs first and the others wait, a Time Warp
 // pays the lab you're in N hours of income, replays pay x2 1 h
 const tok = await page.evaluate(() => {
