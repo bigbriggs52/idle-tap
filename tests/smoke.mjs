@@ -334,8 +334,8 @@ const pins = await page.evaluate(() => ({ total: document.querySelectorAll(".pin
 console.log("pins", JSON.stringify(pins));
 // v0.52.3: each map region and the Islands fold in the rarity drop-down style; only the current lab's region starts open
 const folds = await page.evaluate(() => ({ regions: [...document.querySelectorAll("details.fold.map-fold")].map((d) => d.dataset.region + (d.open ? "+" : "-")).join(), allFold: [...document.querySelectorAll(".map-view details")].every((x) => x.classList.contains("fold")) }));
-if (folds.regions !== "turbo-,1+,2-,3-,4-,5-,6-" || !folds.allFold) errors.push("Map: region drop-downs wrong (v0.52.3) " + JSON.stringify(folds));
-if (pins.total !== 130 || (await page.locator(".map.frontier .pin").count()) !== 20 || (await page.locator(".map.legends .pin").count()) !== 20 || (await page.locator(".map.wonder .pin").count()) !== 20 || (await page.locator(".map.deepblue .pin").count()) !== 20 || (await page.locator(".map.tiny .pin").count()) !== 20) errors.push("Map: expected 130 pins, 20 each on The Frontier, Legends, Wonderworld, Deep Blue and Tiny Town (v0.58) " + JSON.stringify(pins));
+if (folds.regions !== "turbo-,1+,2-,3-,4-,5-,6-,7-" || !folds.allFold) errors.push("Map: region drop-downs wrong (v0.52.3) " + JSON.stringify(folds));
+if (pins.total !== 150 || (await page.locator(".map.frontier .pin").count()) !== 20 || (await page.locator(".map.legends .pin").count()) !== 20 || (await page.locator(".map.wonder .pin").count()) !== 20 || (await page.locator(".map.deepblue .pin").count()) !== 20 || (await page.locator(".map.tiny .pin").count()) !== 20 || (await page.locator(".map.neon .pin").count()) !== 20) errors.push("Map: expected 150 pins, 20 each on The Frontier, Legends, Wonderworld, Deep Blue, Tiny Town and Neon City (v0.61) " + JSON.stringify(pins));
 await page.screenshot({ path: out + "/06-map.png", fullPage: true });
 await page.click(".pin.open >> nth=1");
 await page.waitForTimeout(300);
@@ -834,7 +834,7 @@ const wornIn = await page.evaluate(() => {
 if (wornEls < vault.worn || !wornIn.inside || wornIn.floating) errors.push("Vault: worn items not drawn on Chip: " + wornEls + " " + JSON.stringify(wornIn));
 // pictures: every product has a real icon, and the drawn items use it as a mask
 const icons = await page.evaluate(() => { let n = 0, bad = 0; SVT.LABS.forEach((l) => l.products.forEach((p, i) => { n++; if (!SVT.productSvg(l.id, i).startsWith("url(\"data:image/svg+xml")) bad++; })); const v = Object.values(SVT.PRODUCT_ICON); return { n, bad, sets: Object.keys(SVT.ICONS).length, mapped: v.length, distinct: new Set(v).size }; });
-if (icons.n !== 3900 || icons.bad || icons.mapped !== 3900 || icons.distinct !== 3900 || icons.sets !== 3900) errors.push("Vault: every product needs its own icon " + JSON.stringify(icons));
+if (icons.n !== 4500 || icons.bad || icons.mapped !== 4500 || icons.distinct !== 4500 || icons.sets !== 4500) errors.push("Vault: every product needs its own icon " + JSON.stringify(icons));
 const maskOk = await page.evaluate(() => [...document.querySelectorAll(".hero-bot .worn-item svg.wi")].every((el) => el.innerHTML.length > 20));
 if (!maskOk) errors.push("Vault: worn item pictures are empty");
 await page.evaluate(() => document.querySelector(".hero-bot .worn-item").dispatchEvent(new MouseEvent("click", { bubbles: true }))); await page.waitForTimeout(300);
@@ -1006,7 +1006,7 @@ const cut = await page.evaluate(() => { const S = SVT.state(), v = S.vault, it =
   return { rar: it2.rar, id: it2.rarity, boost: it2.boost, over: v2.items.filter((x) => x.rar > 10).length, boundOld: v2.boundOld - bo === b, bound: v2.bound, top: SVT.B.VAULT.RARITIES.at(-1).id }; });
 if (JSON.stringify(cut) !== JSON.stringify({ rar: 10, id: "ascended", boost: 2.75, over: 0, boundOld: true, bound: 0, top: "ascended" })) errors.push("Vault: rarity cut migration wrong (v0.52.3) " + JSON.stringify(cut));
 if (JSON.stringify(bonus.sell) !== JSON.stringify({ p4: 15, p6: 100, wild: 115, gone: true, none: 0, rising: true, noLoop: true, mergePays: true, noMergeLoop: true })) errors.push("Vault: selling to the vendor wrong (v0.50) " + JSON.stringify(bonus.sell));
-if (Object.values(bonus.cats).reduce((a, b) => a + b, 0) !== 3900 || Object.keys(bonus.cats).length !== 7) errors.push("Vault: not every product has a slot category " + JSON.stringify(bonus.cats));
+if (Object.values(bonus.cats).reduce((a, b) => a + b, 0) !== 4500 || Object.keys(bonus.cats).length !== 7) errors.push("Vault: not every product has a slot category " + JSON.stringify(bonus.cats));
 if (JSON.stringify(bonus.catSamples) !== JSON.stringify({ calc: "hand", watch: "wrist", ai: "head", neck: "neck", headphones: "head", server: "floor", shoe: "feet", jacket: "body" })) errors.push("Vault: product categories wrong " + JSON.stringify(bonus.catSamples));
 if (!bonus.handSlot.startsWith("hand") || !bonus.floorSlot.startsWith("floor") || bonus.twice !== null || !bonus.notListedTwice || !bonus.eligibleOk || !bonus.wristOnlyWrist) errors.push("Vault: one-tap equip or per-slot inventory wrong " + JSON.stringify(bonus));
 if (!bonus.merge || !bonus.merge.ok || bonus.merge.count !== 2 || !bonus.merge.listed || !bonus.merge.gone || !bonus.merge.boostOk || !bonus.merge.sameRar || !bonus.mergeWeak || !bonus.mergeBad || !bonus.groupsTyped || !bonus.mixedRefused) errors.push("Vault: merge wrong " + JSON.stringify([bonus.merge, bonus.mergeWeak, bonus.mergeBad, bonus.groupsTyped, bonus.mixedRefused]));

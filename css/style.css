@@ -195,6 +195,11 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--copper); outlin
 .map.tiny .leaf { position: absolute; left: 55%; top: 40%; width: 60%; height: 40%; border-radius: 0 100% 0 100%; background: #33691e33; transform: rotate(-20deg); pointer-events: none; }
 .map.tiny .road { background: #a1887f88; }
 .map.tiny .pin-label { color: #1b3300; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+/* v0.61.0: Neon City (labs 131-150), a future city at night. Static: no looping animations (v0.57.0 heat rule) */
+.map.neon { background: radial-gradient(circle at 80% 15%, #ff00e555, transparent 30%), radial-gradient(circle at 15% 70%, #00e5ff44, transparent 35%), linear-gradient(180deg, #1a0033, #2a0a5e 50%, #0d0221); }
+.map.neon .grid { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; background: repeating-linear-gradient(90deg, #ff00e533 0 1px, transparent 1px 10%), repeating-linear-gradient(0deg, #00e5ff33 0 1px, transparent 1px 22%); pointer-events: none; }
+.map.neon .road { background: #00e5ff44; }
+.map.neon .pin-label { color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #ff00e5; }
 .pin { position: absolute; transform: translate(-50%, -50%); border: 0; background: transparent; padding: 0; display: grid; justify-items: center; gap: 2px; cursor: pointer; width: 66px; }
 .pin-dot { position: relative; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 2px solid var(--line); font-size: 1.1rem; }
 .pin.open .pin-dot { border-color: var(--copper); background: #fff1e6; box-shadow: 0 0 0 4px #d0702f33; }

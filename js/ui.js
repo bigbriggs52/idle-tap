@@ -724,6 +724,14 @@ window.SVT = window.SVT || {};
     snowglobe: ["beanie", "#90caf9", "#ffffff", "❄️"], clocktower: ["goggles", "#8d6e63", "#ffd54f", "🕰️"], bookshelf: ["tophat", "#5d4037", "#fff8e1", "📚"],
     cookiejar: ["scrub", "#a1887f", "#ffffff", "🍪"], spidermill: ["hood", "#424242", "#e0e0e0", "🕸️"], terrarium: ["straw", "#558b2f", "#b2dfdb", "🪴"],
     pocketking: ["tophat", "#ffd700", "#7b1fa2", "👑"],
+    // v0.61.0: Neon City (labs 131-150)
+    hovergarage: ["visor", "#00e5ff", "#212121", "🚗"], robodiner: ["scrub", "#ff4081", "#ffffff", "🍔"], holomall: ["beret", "#e040fb", "#18ffff", "🛍️"],
+    skytaxi: ["cap", "#ffd600", "#263238", "🚁"], synthstudio: ["phones", "#7c4dff", "#ff4081", "🎵"], dronepost: ["cap", "#ff6d00", "#eceff1", "📦"],
+    cybergym: ["visor", "#76ff03", "#212121", "🏋️"], maglev: ["conductor", "#2979ff", "#e0e0e0", "🚄"], vertfarm: ["straw", "#00c853", "#ccff90", "🌱"],
+    smarthotel: ["tophat", "#311b92", "#ffd740", "🏨"], esports: ["phones", "#d500f9", "#00e5ff", "🎮"], databank: ["goggles", "#00bfa5", "#263238", "💾"],
+    robopets: ["beanie", "#ff9100", "#80d8ff", "🐶"], aiclinic: ["scrub", "#18ffff", "#ffffff", "🩺"], neoncinema: ["beret", "#ff1744", "#212121", "🎬"],
+    nightmarket: ["straw", "#ff3d00", "#ffd740", "🏮"], fusionplant: ["hardhat", "#ffea00", "#1a237e", "⚛️"], citycontrol: ["visor", "#00b0ff", "#263238", "📡"],
+    skypark: ["cap", "#64dd17", "#b9f6ca", "🌳"], neonspire: ["hardhat", "#ff00e5", "#00e5ff", "🌟"],
   };
   SVT.MANAGER_LOOKS = LOOKS;
   // v0.48.1: the lift car can carry several loads at once; past one load it shows how many (×2.6).
@@ -1054,6 +1062,26 @@ window.SVT = window.SVT || {};
     spidermill: "🕷️ hover 12 18|🕸️ none 44 14|🕷️ walk 74 2",
     terrarium: "🪴 grow 10 2|💧 fall 44 24|🌿 sway 76 2",
     pocketking: "👑 bob 10 4|🏰 none 44 2|🐉 hover 74 16",
+    hovergarage: "🚗 drive 0 4|🔧 swing 44 8|💨 rise 76 4",
+    robodiner: "🍔 bob 10 2|🍳 rock 44 4|🤖 walk 72 2",
+    holomall: "🛍️ bob 10 2|💳 hover 44 14|✨ blink 76 18",
+    skytaxi: "🚁 hover 12 18|☁️ drift 0 24|🛩️ zoom 0 10",
+    synthstudio: "🎵 rise 12 6|🎸 rock 44 4|🎶 rise 76 10",
+    dronepost: "📦 bob 10 2|🛸 hover 44 18|✉️ hover 76 12",
+    cybergym: "🏋️ hop 12 2|💪 pulse 44 8|⏱️ none 76 14",
+    maglev: "🚄 drive 0 4|🧲 pulse 44 14|💡 blink 76 18",
+    vertfarm: "🌱 grow 10 2|💧 fall 44 24|💡 blink 76 18",
+    smarthotel: "🛎️ bob 10 2|🧳 walk 42 2|🛏️ none 76 2",
+    esports: "🎮 wiggle 12 6|🏆 bob 44 4|🕹️ rock 76 4",
+    databank: "💾 spin 10 8|🔐 none 44 4|💡 blink 76 18",
+    robopets: "🐶 hop 12 2|🤖 walk 42 2|🦴 bob 76 4",
+    aiclinic: "🩺 sway 12 8|💉 hover 44 14|🧬 spin 76 10",
+    neoncinema: "🎬 flip 12 8|🍿 bob 44 2|🎞️ spin 76 12",
+    nightmarket: "🏮 sway 12 18|🍜 bob 44 2|🏮 sway 74 18",
+    fusionplant: "⚛️ spin 12 12|⚡ blink 44 16|🔋 pulse 76 6",
+    citycontrol: "📡 rock 12 10|🚦 blink 44 6|🛰️ hover 76 20",
+    skypark: "🌳 none 10 2|🎈 rise 44 4|🦋 hover 76 14",
+    neonspire: "🌟 pulse 12 22|🏗️ none 44 2|✨ blink 76 18",
     turbo: "⚡ bob 12 6|🔋 bob 44 2|🔌 none 76 4"
   };
   const FX_RUN = { drive: 1, zoom: 1, swim: 1, drift: 1 }; // these cross the whole wall, so their x is ignored
@@ -1299,7 +1327,7 @@ window.SVT = window.SVT || {};
         beatenRows.length ? h("details", { class: "fold loc-beaten", open: beatenOpen ? "" : null, ontoggle: (e) => { beatenOpen = e.currentTarget.open; } },
           h("summary", { text: "🏆 Beaten labs (" + beatenRows.length + ")" }), h("p", { class: "muted small", text: "Tap one to replay it for another 🪙." }), ...beatenRows) : null,
         region("turbo", "⚡ Turbo Mine · " + (SVT.state().turbo.cycle > 1 ? "cycle " + SVT.state().turbo.cycle + " · " : "") + SVT.state().turbo.cleared + " of " + SVT.TURBO.STAGES + " levels", turboCard()),
-        h("p", { class: "muted small", text: "Each lab is its own company with 30 floors and its own cash. Up to 5 labs are open at a time: Seed funding opens labs 2 to 5, and beating a lab (raising its IPO) opens a new one, all the way to lab " + SVT.LABS.length + " in Tiny Town." })),
+        h("p", { class: "muted small", text: "Each lab is its own company with 30 floors and its own cash. Up to 5 labs are open at a time: Seed funding opens labs 2 to 5, and beating a lab (raising its IPO) opens a new one, all the way to lab " + SVT.LABS.length + " in Neon City." })),
       h("div", { class: "map-wrap" },
         region(1, regionTitle(1, "🌉 Silicon Valley"), h("div", { class: "map" },
           h("div", { class: "bay", "aria-hidden": "true" }),
@@ -1327,7 +1355,12 @@ window.SVT = window.SVT || {};
         region(6, regionTitle(6, "🐜 Tiny Town"), h("div", { class: "map tiny" },
           h("div", { class: "leaf", "aria-hidden": "true" }),
           h("div", { class: "road r1", "aria-hidden": "true" }), h("div", { class: "road r2", "aria-hidden": "true" }),
-          pinsOn(6)))),
+          pinsOn(6))),
+        // v0.61.0 (user: "Need more levels", on the main map): Neon City, a future city at night (labs 131-150)
+        region(7, regionTitle(7, "🌆 Neon City"), h("div", { class: "map neon" },
+          h("div", { class: "grid", "aria-hidden": "true" }),
+          h("div", { class: "road r1", "aria-hidden": "true" }), h("div", { class: "road r2", "aria-hidden": "true" }),
+          pinsOn(7)))),
       h("footer", { class: "foot", text: "Silicon Valley Tycoon " + buildTag() }));
   }
 

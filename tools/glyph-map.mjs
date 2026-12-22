@@ -96,4 +96,6 @@ export const MAP = {
   "🐡": ["game-icons:porcupinefish", Y], "🐦": ["game-icons:hummingbird", SK], "🌴": ["game-icons:palm-tree", G], "🦞": ["game-icons:crab-claw", R], "🐬": ["game-icons:dolphin", BL], "🌲": ["game-icons:pine-tree", G],
   "🪷": ["game-icons:lotus", PK], "🦗": ["game-icons:cricket", G], "✉": ["game-icons:envelope", W], "🌼": ["game-icons:daisy", Y], "🌸": ["icon-park:blossom", PK], "🧀": ["game-icons:cheese-wedge", Y],
   "🐿": ["game-icons:squirrel", BR], "🍂": ["game-icons:maple-leaf", O], "⛄": ["game-icons:snowman", W], "🥛": ["game-icons:milk-carton", W],
+  // v0.61: Neon City
+  "🍜": ["game-icons:noodles", O], "🏗": ["mdi:crane", Y], "🌆": ["game-icons:modern-city", P],
 };
